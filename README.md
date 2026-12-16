@@ -1,0 +1,16 @@
+# Tomb of the Sun King 3D
+
+A free browser tribute to the 90s 3D shooters, in the spirit of Exhumed / PowerSlave on the Sega Saturn.
+
+**Play:** open the site and press Play. Best on a laptop or desktop with keyboard and mouse.
+
+## Credits
+- Monster models: Polyfork (polyfork.dev), CC BY 4.0; ghost from Quaternius Ultimate Monsters, CC0.
+- Classic monsters, sounds and some models: LibreQuake (BSD 3-clause) — see LICENCES/.
+- Bonus-level art ideas: Freedoom and Blasphemer (BSD 3-clause) — see LICENCES/.
+- Stone photo textures: Poly Haven, CC0.
+- Tomb paintings: The Metropolitan Museum of Art, Open Access (public domain).
+- Sound effects: Sonniss GDC Game Audio Bundle (royalty-free; trimmed clips only).
+- Train bonus game, painted valley map and design: Thomas.
+
+No original Doom, Quake, Duke Nukem, Hexen or Exhumed game art is included.

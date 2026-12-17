@@ -5991,8 +5991,8 @@ function mk(){if(btn)return;const host=glc.parentNode;btn=document.createElement
   btn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();toggle()});box.addEventListener('click',e=>{e.stopPropagation();toggle(false)})}
 function toggle(v){open=v==null?!open:v;draw()}
 function draw(){try{mk();const R=rows(),show=R&&state==='play'&&L&&!(typeof SET!=='undefined'&&SET.checklist===false);btn.hidden=!show;if(!show){box.hidden=true;return}
-  const left=R.filter(r=>r[1]<r[2]).length;btn.textContent=left?`☰ To find · ${left} left`:'☰ All found ✓';if(lastLeft>=0&&left<lastLeft){btn.classList.remove('flash');void btn.offsetWidth;btn.classList.add('flash')}lastLeft=left;
-  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null)+`<small>${coarse?'Tap to close':'Press L or click to close'}</small>`}}catch(e){}}
+  const left=R.filter(r=>r[1]<r[2]).length;btn.textContent=left?`☰ This temple · ${left} left`:'☰ All done ✓';if(lastLeft>=0&&left<lastLeft){btn.classList.remove('flash');void btn.offsetWidth;btn.classList.add('flash')}lastLeft=left;
+  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null,1)+`<small>${coarse?'Tap to close':'Press L or click to close'}</small>`}}catch(e){}}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&state==='play'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){toggle()}},true);
 setInterval(draw,700);
 })();
@@ -6029,13 +6029,15 @@ const TFSVG={
  paint:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="18" cy="19" r="3.5" fill="currentColor"/><path d="M12 33l8-9 6 6 5-4 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
  engine:'<svg viewBox="0 0 48 48"><path d="M8 33V20h14v13M22 26h14l4 7H8M12 20v-6h6v6M28 26v-6h6v6M26 13c2-3 6-3 7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="32" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'};
 const TFLABEL={bkey:'Blue key',gkey:'Gold key',altar:'Altar',shard:'Sun Shards',idol:'Golden idol',vessel:'Life Vessel',cartouche:'Cartouche',paint:'Paintings',engine:'Engine shed'};
-function tfTiles(R,bonus){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','altar'],a=R.filter(r=>P.includes(r[3])),b=R.filter(r=>!P.includes(r[3]));return (a.length?'<div class="tfh">To progress</div>'+tfTiles(a,bonus):'')+(b.length?'<div class="tfh">To find <i>optional extras</i></div>'+tfTiles(b,bonus):'')}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   return '<div class="tfg">'+R.map(([t,a,b,k])=>{const done=a>=b,frac=Math.max(0,Math.min(1,a/b)),ph=typeof OBJPHOTO!=='undefined'&&OBJPHOTO[k];
     const icon=ph?`<img src="${ph}" alt="">`:(TFSVG[k]||TFSVG.shard);let lab=TFLABEL[k]||(typeof RELICN!=='undefined'&&RELICN[k])||t;if(k==='altar'&&bonus)lab='Guardian';
     const sub=/ · /.test(t)?t.split(' · ').slice(1).join(' · '):(typeof RELICN!=='undefined'&&RELICN[k]?'relic':'');
     return `<div class="tft${done?' ok':''}" title="${esc(t)}"><div class="tfc" style="--p:${frac*360}deg">${icon}${done?'<b>✓</b>':''}</div><div class="tfl">${esc(lab)}${b>1?` <i>${a}/${b}</i>`:''}</div>${sub?`<div class="tfs">${esc(sub)}</div>`:''}</div>`}).join('')+'</div>'}
 (()=>{const st=document.createElement('style');st.textContent=`
 .tfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px 6px;margin-top:4px}
+.tfh{margin:8px 0 2px;font:700 11px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#e8c070}.tfh i{text-transform:none;letter-spacing:0;font-weight:400;color:#a8957a;margin-left:6px}
+.ag .tfh{display:block!important;margin:8px 0 2px!important}
 .tft{text-align:center;color:#b8a27a}
 .tfc{position:relative;width:58px;height:58px;margin:0 auto 4px;border-radius:50%;padding:3px;background:conic-gradient(#ffd860 var(--p),#4a3a22 var(--p));box-shadow:0 0 0 1px #0008}
 .tfc img,.tfc svg{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#1a120a;display:block;color:#c9a050;filter:grayscale(1) brightness(.45);transition:filter .6s}
@@ -6051,7 +6053,12 @@ function tfTiles(R,bonus){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&am
 .ag .tft{display:block!important;margin:0!important;padding:0!important}
 .ag .tfc{display:block!important;margin:0 auto 4px!important}
 .ag .tfl,.ag .tfs{display:block!important;margin:0!important}
-#tfBox{min-width:300px!important;max-width:min(420px,90%)!important}`;document.head.appendChild(st)})();
+#tfBox{min-width:340px!important;max-width:min(460px,92%)!important;max-height:62%;overflow:auto}
+#tfBox .tfg{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px 4px}
+#tfBox .tfc{width:46px;height:46px;padding:2.5px}
+#tfBox .tfc svg{padding:7px}
+#tfBox .tfl{font-size:11px}
+#tfBox .tfs{display:none}`;document.head.appendChild(st)})();
 
 /* ===== the objectives panel as a tidy checklist: goal, reward, what to find (ticked as you go), optional side passages ===== */
 const RELICWHERE={sandals:'Gate of Dawn',mask:'Serpent Queen, Sunken Cistern',feather:'reward for clearing the Hall of Osiris'};
@@ -6062,7 +6069,7 @@ function sideRows(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
   return out}
 function objHTML(o){const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));let h='';
   h+=`<div class="og"><b>Goal</b><span>${esc(o.goal)}</span></div>`;if(o.win)h+=`<div class="og"><b>Reward</b><span>${esc(o.win)}</span></div>`;
-  const R=window.tfRowsRef&&tfRowsRef();if(R&&R.length){h+=`<div class="ot">To find</div>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null)}
+  const R=window.tfRowsRef&&tfRowsRef();if(R&&R.length){h+=tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null,1)}
   const S=[];if(S.length)h+=`<div class="ot">Side passages <i>optional, come back later</i></div><div class="os">`+S.map(([ok,to,why])=>`<div class="${ok?'ok':''}"><span>${ok?'→':'🔒'}</span><b>${esc(to)}</b> <em>${esc(why)}</em></div>`).join('')+'</div>';
   return h}
 (()=>{const st=document.createElement('style');st.textContent=`

@@ -3845,7 +3845,7 @@ function arriveVista(i){const p=VPOS[i];if(!p||!(VMAP.complete&&VMAP.naturalWidt
 let ARRT=null;
 // the painted view of the temple, with its name, story line and goal; one click or any key goes straight in
 function showArrival(i){const r=arriveVista(i);if(!r)return;const host=glc.parentNode;let a=$('arrive');if(a)a.remove();a=document.createElement('div');a.id='arrive';const b=BRIEF[i]||{};
-  a.innerHTML=`<canvas></canvas><div class="at"><h2>${LNAMES[i]}</h2><div class="ag"></div><button class="objBtn" type="button">Objectives</button><small>Tap the picture to enter · or press O for objectives</small></div>`;{const ag=a.querySelector('.ag'),o=typeof objInfo==='function'?objInfo():null,esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));ag.hidden=true;if(o)ag.innerHTML=`<div><b>Your goal</b> ${esc(o.goal)}</div>${o.win?`<div><b>Your reward</b> ${esc(o.win)}</div>`:''}${o.hid?`<div><b>Hidden here</b> ${esc(o.hid)}</div>`:''}`;else ag.textContent=b.goal?'Your goal: '+b.goal:'';}host.appendChild(a);
+  a.innerHTML=`<canvas></canvas><div class="at"><h2>${LNAMES[i]}</h2><div class="ag"></div><button class="objBtn" type="button">Objectives</button><small>Tap the picture to enter · or press O for objectives</small></div>`;{const ag=a.querySelector('.ag'),o=typeof objInfo==='function'?objInfo():null,esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));ag.hidden=true;if(o)ag.innerHTML=`<div><b>Your goal</b> ${esc(o.goal)}</div>${o.win?`<div><b>Your reward</b> ${esc(o.win)}</div>`:''}${o.hid?`<div><b>Hidden here</b> ${esc(o.hid)}</div>`:''}${o.side?`<div><b>Side passages</b> ${esc(o.side)}</div>`:''}`;else ag.textContent=b.goal?'Your goal: '+b.goal:'';}host.appendChild(a);
   const c=a.querySelector('canvas'),g=c.getContext('2d'),t0=performance.now(),dur=3200;if(state==='play')state='arrive';
   const go=()=>{if(!a.isConnected||a.classList.contains('out'))return;a.classList.add('out');cancelAnimationFrame(ARRT);setTimeout(()=>a.remove(),650);window.removeEventListener('keydown',key,true);
     if(state==='brief')closeBrief();else if(state==='arrive')state='play'};
@@ -5331,7 +5331,7 @@ function showObjective(dur){const o=objInfo();if(!o)return;let c=$('objCard');
     st.textContent='#objCard{position:absolute;left:2.5%;top:15%;max-width:min(460px,60%);z-index:7;pointer-events:none;background:linear-gradient(180deg,#2a1a08ee,#140c04ee);border:1px solid #c8902c;border-left:5px solid #ffd56a;border-radius:10px;padding:14px 16px;color:#f3e2bd;font:15px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px #000a;transition:opacity .6s}'
      +'#objCard h4{margin:0 0 6px;font-size:13px;letter-spacing:.16em;color:#d8a64a;text-transform:uppercase}#objCard .t{font-size:22px;font-weight:800;color:#ffd56a;margin-bottom:6px}'
      +'#objCard .r{margin:6px 0}#objCard .r b{color:#ffd56a;display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase}#objCard .k{margin-top:8px;font-size:12px;opacity:.7}';document.head.appendChild(st)}
-  c.innerHTML=`<h4>Objective</h4><div class="t">${o.t}</div><div class="r"><b>Your goal</b>${o.goal}</div>${o.win?`<div class="r"><b>Your reward</b>${o.win}</div>`:''}${o.hid?`<div class="r"><b>Hidden here</b>${o.hid}</div>`:''}<div class="k">${matchMedia("(pointer:coarse)").matches?"Tap Goal to show or hide this":"Press O to show or hide this"}</div>`;
+  c.innerHTML=`<h4>Objective</h4><div class="t">${o.t}</div><div class="r"><b>Your goal</b>${o.goal}</div>${o.win?`<div class="r"><b>Your reward</b>${o.win}</div>`:''}${o.hid?`<div class="r"><b>Hidden here</b>${o.hid}</div>`:''}${o.side?`<div class="r"><b>Side passages</b>${o.side}</div>`:''}<div class="k">${matchMedia("(pointer:coarse)").matches?"Tap Goal to show or hide this":"Press O to show or hide this"}</div>`;
   c.style.opacity=1;c.hidden=false;clearTimeout(c._t);c._t=setTimeout(()=>{c.style.opacity=0;setTimeout(()=>{if(c.style.opacity==='0')c.hidden=true},700)},(dur||12)*1000)}
 HOOK.level.push(()=>{const c=$('objCard');if(c)c.hidden=true});
 /* the goal is shown once, on the valley's arrival picture; in the temple it appears only when you press O */
@@ -5915,6 +5915,19 @@ function sunIntro(){if(window.__t||!G||G.sunIntro)return;G.sunIntro=1;try{saveG(
   v.appendChild(d);d.querySelector('button').onclick=()=>d.remove()}
 {const _ov=openValley;openValley=function(...a){const r=_ov(...a);try{sunValley();sunIntro()}catch(e){}return r}}
 {const _dv=drawValley;drawValley=function(...a){const r=_dv(...a);try{sunValley()}catch(e){console.warn('sunValley',e)}return r}}
+
+/* ===== say where each relic is, so nobody searches a temple for something that is not in it =====
+   Side passages that need a relic are optional: you can finish a temple without them and come back later. */
+const RELICFROM={sandals:'hidden in the Gate of Dawn',mask:'dropped by the Serpent Queen in the Sunken Cistern',feather:'kept in the Sanctum of Ra'};
+const RELICHERE={0:'sandals',1:'mask',3:'feather'};
+const RELICLONG={sandals:'Sandals of the Hare (jump higher)',mask:'Breath Mask (breathe under water)',feather:'Feather of Ma\'at (cross great gaps)'};
+function relicSide(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
+  for(const l of LINKS){if(!l.need||(l.a!==lv&&l.b!==lv))continue;const to=l.a===lv?l.b:l.a;if(have(l.need))out.push(`to ${LNAMES[to]}: open (you have the ${RELICN[l.need]})`);
+    else out.push(`to ${LNAMES[to]}: needs the ${RELICN[l.need]}, ${RELICFROM[l.need]}${RELICHERE[lv]===l.need?' (in this temple)':''}`)}
+  return out.length?out.join(' · ')+'. These are optional: you can finish this temple without them and come back later.':''}
+{const _oi=objInfo;objInfo=function(...a){const o=_oi(...a);if(!o)return o;try{o.side=relicSide(LVI);const r=RELICHERE[LVI];if(r&&!(G.have&&G.have[r]))o.hid=(o.hid?o.hid+' · ':'')+'the relic '+RELICLONG[r]}catch(e){}return o}}
+{const _ul=useLink;useLink=function(k){if(k&&k.need&&!G.have[k.need]){say(`${k.why} The ${RELICN[k.need]} is ${RELICFROM[k.need]}. This passage is optional: carry on and come back later.`,6);try{tone(110,.3,'sawtooth',.04)}catch(e){}return}return _ul(k)}}
+{const _lp=linkPrompt;linkPrompt=function(k){if(k&&k.need&&!G.have[k.need])return `E: passage to the ${LNAMES[k.to]} (needs the ${RELICN[k.need]})`;return _lp(k)}}
 
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing

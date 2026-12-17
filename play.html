@@ -5929,6 +5929,26 @@ function relicSide(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
 {const _ul=useLink;useLink=function(k){if(k&&k.need&&!G.have[k.need]){say(`${k.why} The ${RELICN[k.need]} is ${RELICFROM[k.need]}. This passage is optional: carry on and come back later.`,6);try{tone(110,.3,'sawtooth',.04)}catch(e){}return}return _ul(k)}}
 {const _lp=linkPrompt;linkPrompt=function(k){if(k&&k.need&&!G.have[k.need])return `E: passage to the ${LNAMES[k.to]} (needs the ${RELICN[k.need]})`;return _lp(k)}}
 
+/* ===== linear unlocking, as in Exhumed: temples open one at a time along the sun's path =====
+   Cleared temples stay open to revisit. The next temple on the path is open. The rest are locked until you get there.
+   Passages into a locked temple wait too. Relics arrive before you need them:
+   the Sandals in the Gate of Dawn (1), the Breath Mask from the Sunken Cistern (2), and the Feather of Ma'at
+   when you clear the Hall of Osiris (9), where hearts are weighed against it. */
+function sunOpenLv(){const g=G||{};for(const r of SUNPATH)if(!(g.done&&g.done[r[0]]))return r[0];return null}
+function sunLocked(i){if(SET.prac||!SUNOF[i])return false;const g=G||{};if(g.done&&g.done[i])return false;return i!==sunOpenLv()}
+function sunLockMsg(i){const o=sunOpenLv();return o==null?'':`Opens later on the sun's path. Next: ${SUNOF[o].n}. ${LNAMES[o]}`}
+RELICFROM.feather='given when you clear the Hall of Osiris (temple 9)';
+{const _ov=openValley;openValley=function(...a){const r=_ov(...a);try{for(const b of document.querySelectorAll('#valley .site')){const i=+b.dataset.l;if(!SUNOF[i])continue;const lk=sunLocked(i);
+    if(lk){b.disabled=true;const s=b.querySelector('small');if(s)s.textContent='Locked';b.title=sunLockMsg(i)}b.classList.toggle('sunlock',lk)}}catch(e){console.warn('linear',e)}return r}}
+// a passage that leads into a temple not yet open on the path waits
+{const _ul=useLink;useLink=function(k){if(k&&sunLocked(k.to)){say(`This passage leads to the ${LNAMES[k.to]}, which opens later on the sun's path. Come back when you get there.`,5);return}return _ul(k)}}
+{const _lp=linkPrompt;linkPrompt=function(k){if(k&&sunLocked(k.to))return `E: passage to the ${LNAMES[k.to]} (opens later)`;return _lp(k)}}
+// the Feather of Ma'at is the reward of the Hall of Osiris
+{const _fl=finishLevel;finishLevel=function(...a){const lv=LVI,had=G&&G.have&&G.have.feather;const r=_fl(...a);try{if(lv===9&&!had){G.have.feather=true;saveG&&saveG();setTimeout(()=>say('Osiris weighs your heart against the Feather of Ma\'at, and gives it to you. You can now cross great gaps.',6),900)}}catch(e){}return r}}
+(()=>{const st=document.createElement('style');st.textContent='#valley .site.sunlock{opacity:.62;filter:grayscale(.6)}#valley .site.sunlock small::before{content:"🔒 "}';document.head.appendChild(st)})();
+// the explainer on the map says temples open one at a time
+{const _si=sunIntro;sunIntro=function(){_si();const d=$('sunIntro');if(d){const t=d.querySelector('.tip');if(t)t.innerHTML='Temples open <b>one at a time</b>, following the sun. Clear one and the next opens. Start with <b>1. Gate of Dawn</b>.'}}}
+
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing
    lines across the temple's grid of walls and pillars (four slightly different start points per torch,

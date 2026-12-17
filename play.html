@@ -1468,19 +1468,19 @@ function loadLevel(i){
 let msgT=0;function say(t,d=2.8){$('msg').textContent=t;$('msg').classList.add('show');msgT=d}
 function switchW(i){if(G.mut&&G.mut.axe&&i!==0){if(time-(P.axeSay||-9)>3){P.axeSay=time;say('War axe only challenge: other weapons stay sheathed',1.8)}return}if(P.weapons[i]&&P.w!==i){P.w=i;P.kick=.6}}
 function hasAmmo(w){return w===0||(w===1&&P.ammo.bullets>0)||(w===2&&P.ammo.charges>0)||(w===3&&P.ammo.bombs>0)||(w===4&&P.ammo.oil>0)||(w===5&&P.ammo.rings>0)||(w===6&&P.ammo.power>0)}
-function hurtPlayer(d,why,sx,sy){if(state!=='play'||P.inv)return;buzz(Math.min(60,10+d*2));if(G.hero==='g')d*=.9;if(G.mut&&G.mut.glass)d*=2;if(G.mut&&G.mut.onehit)d=99999;if(sx!=null){P.hitA=Math.atan2(sy-P.y,sx-P.x);P.hitT=1}P.hitBy=whoHit(sx,sy,why);P.hitByT=1.8;d=Math.max(1,Math.round(d*DIFF[G.diff].dmg*(1+.2*(G.ngp||0))));if(P.armor>0){const a=Math.min(P.armor,Math.round(d*.66));P.armor-=a;d-=a;if(d<=0){P.hurt=.4;tone(300,.08,'square',.04);return}}P.hp-=d;P.hurt=1;sfx.hurt();if(P.hp<=0){if(G.have.ankh&&!P.ankhUsed&&!(G.mut&&G.mut.onehit)&&!G.endless){P.ankhUsed=true;P.hp=Math.ceil(P.maxhp/2);P.inv=true;setTimeout(()=>{if(P)P.inv=false},1500);finFlash=.7;sfx.relic();say('The Ankh of Osiris breathes life back into you! (once per temple)',3.5);return}P.hp=0;lose(why)}}
+function hurtPlayer(d,why,sx,sy){if(state!=='play'||P.inv)return;buzz(Math.min(60,10+d*2));if(G.hero==='g')d*=.9;if(G.mut&&G.mut.glass)d*=2;if(G.mut&&G.mut.onehit)d=99999;if(sx!=null){P.hitA=Math.atan2(sy-P.y,sx-P.x);P.hitT=1}P.hitBy=whoHit(sx,sy,why);P.hitByT=1.8;d=Math.max(1,Math.round(d*DIFF[G.diff].dmg*(1+.2*(G.ngp||0))*(PWR('skin')?.8:1)*(PWR_SUN()?.85:1)));if(P.armor>0){const a=Math.min(P.armor,Math.round(d*.66));P.armor-=a;d-=a;if(d<=0){P.hurt=.4;tone(300,.08,'square',.04);return}}P.hp-=d;P.hurt=1;sfx.hurt();if(P.hp<=0){if(G.have.ankh&&!P.ankhUsed&&!(G.mut&&G.mut.onehit)&&!G.endless){P.ankhUsed=true;P.hp=Math.ceil(P.maxhp/2);P.inv=true;setTimeout(()=>{if(P)P.inv=false},1500);finFlash=.7;sfx.relic();say('The Ankh of Osiris breathes life back into you! (once per temple)',3.5);return}if(PWR('anubis')&&!P.anubisUsed&&!(G.mut&&G.mut.onehit)&&!G.endless){P.anubisUsed=true;P.hp=Math.ceil(P.maxhp*.6);P.inv=true;setTimeout(()=>{if(P)P.inv=false},1500);finFlash=.7;sfx.relic();say('Anubis turns you back from the Hall of Judgement! (once per temple)',3.5);return}P.hp=0;lose(why)}}
 function dirVec(){const cp=Math.cos(P.pitch);return[Math.cos(P.a)*cp,Math.sin(P.a)*cp,Math.sin(P.pitch)]}
 function spark(x,y,z,sc=.5,col='spark'){fx.push({x,y,z,t:.25,max:.25,sc,sp:col})}
 let LIGHTHIT=false;function wlv(w=P.w){return(G.wlv&&G.wlv[w])||1}
 
-function damageEnemy(e,d,src,blast){if(e.dead||e.gone||e.under)return;try{seeE(e.t)}catch(_){}const t=ET[e.t];if(G.have&&G.have.ra&&t.boss)d*=1.5;if(!src&&!LIGHTHIT){d*=[1,1.3,1.6][wlv()-1];if(G.mut&&G.mut.glass)d*=2}if(t.lightOnly&&!LIGHTHIT){spark(e.x,e.y,e.z+t.sz*.5,.4,'venom');if(!P.wrHint||time-P.wrHint>6){P.wrHint=time;say('Weapons pass through the shadow! Use light: X (tap beam, hold burst)',2.2)}return}if(t.prop){if(t.fixed)return;e.hp-=d;if(e.hp<=0)breakProp(e);return}if(e.sealed){if(!P.shHint||time-P.shHint>4){P.shHint=time;say('The Priest is sealed. Open the Seal of Five on the ledge',2)}return}if(e.t==='pylon'&&LVI===3&&!e.sceptre){spark(e.x,e.y,e.z+1,.5,'ring');if(!P.pyHint||time-P.pyHint>4){P.pyHint=time;say('Your weapons bounce off! Walk up and strike it with the Sceptre of Set (E)',2.5)}return}if(e.veiled&&!G.have.eye)return;if(e.downed>0&&!e.binding)return;if(e.shield){spark(e.x,e.y,e.z+t.sz*.6,.7,'ring');tone(1500,.05,'triangle',.03);if(!P.shHint||time-P.shHint>4){P.shHint=time;say('The sun shield blocks you! Destroy the two pylons',2)}return}if(!src&&P.fury>0)d*=4;e.hp-=d;if(e.t==='boss'&&LVI===3&&!G.endless&&e.hp<1)e.hp=1;if(e.t==='apep'&&LVI===3&&!G.endless&&e.hp<1&&!e.bound){e.hp=1;if(!(e.downed>0)){e.downed=5;finFlash=.3;say('Apep collapses! Quick, get close and bind him with the Knot of Isis (E)!',4)}}e.hurtT=.18;e.st='chase';e.lost=0;sfx.hit();
+function damageEnemy(e,d,src,blast){if(e.dead||e.gone||e.under)return;try{seeE(e.t)}catch(_){}const t=ET[e.t];if(G.have&&G.have.ra&&t.boss)d*=1.5;if(PWR('fist'))d*=1.25;if(PWR_SUN())d*=1.2;if(!src&&!LIGHTHIT){d*=[1,1.3,1.6][wlv()-1];if(G.mut&&G.mut.glass)d*=2}if(t.lightOnly&&!LIGHTHIT){spark(e.x,e.y,e.z+t.sz*.5,.4,'venom');if(!P.wrHint||time-P.wrHint>6){P.wrHint=time;say('Weapons pass through the shadow! Use light: X (tap beam, hold burst)',2.2)}return}if(t.prop){if(t.fixed)return;e.hp-=d;if(e.hp<=0)breakProp(e);return}if(e.sealed){if(!P.shHint||time-P.shHint>4){P.shHint=time;say('The Priest is sealed. Open the Seal of Five on the ledge',2)}return}if(e.t==='pylon'&&LVI===3&&!e.sceptre){spark(e.x,e.y,e.z+1,.5,'ring');if(!P.pyHint||time-P.pyHint>4){P.pyHint=time;say('Your weapons bounce off! Walk up and strike it with the Sceptre of Set (E)',2.5)}return}if(e.veiled&&!G.have.eye)return;if(e.downed>0&&!e.binding)return;if(e.shield){spark(e.x,e.y,e.z+t.sz*.6,.7,'ring');tone(1500,.05,'triangle',.03);if(!P.shHint||time-P.shHint>4){P.shHint=time;say('The sun shield blocks you! Destroy the two pylons',2)}return}if(!src&&P.fury>0)d*=4;e.hp-=d;if(e.t==='boss'&&LVI===3&&!G.endless&&e.hp<1)e.hp=1;if(e.t==='apep'&&LVI===3&&!G.endless&&e.hp<1&&!e.bound){e.hp=1;if(!(e.downed>0)){e.downed=5;finFlash=.3;say('Apep collapses! Quick, get close and bind him with the Knot of Isis (E)!',4)}}e.hurtT=.18;e.st='chase';e.lost=0;sfx.hit();
   if(src&&src!==e&&!src.dead&&!ET[src.t].boss){e.foe=src;e.foeT=7}else if(!src){e.foe=null}
   if(t.blink&&e.hp>0&&(e.blinkCd||0)<=0&&Math.random()<.3)blink(e);
   if(Math.random()<t.pain&&e.hp>0){e.painT=.28;e.cd=Math.max(e.cd,.35);monSnd(e,'pain')}
   {const ox=src?src.x:blast?blast.x:P.x,oy=src?src.y:blast?blast.y:P.y,dd=Math.hypot(e.x-ox,e.y-oy)||1,th=Math.min(6,d*14/t.mass);e.kx=(e.kx||0)+(e.x-ox)/dd*th;e.ky=(e.ky||0)+(e.y-oy)/dd*th}
   if(e.hp<=0&&(e.hp<-28||blast)&&!t.boss&&e.t!=='pylon'){gib(e);dropCoins(e);if(e.t==='queen'&&!G.got.mask&&!ARTB)items.push({k:'mask',x:e.x,y:e.y,z:cell(e.x,e.y).f,id:'mask'});;return}
   if(e.hp<=0&&e.t==='scarab'&&Math.hypot(e.x-P.x,e.y-P.y)<1.1&&!src){hurtPlayer(4,'Splashed with acid blood');spark(e.x,e.y,e.z+.3,.5,'venom');say('Acid blood!',1.2)}
-  if(e.hp<=0){e.dead=EMODEL[e.t]&&MD[EMODEL[e.t].m]&&SET.models?3.2:1.2;monSnd(e,'death');sfx.die(at(e.x,e.y));G.kills++;spark(e.x,e.y,e.z+ET[e.t].sz*.5,1.2);
+  if(e.hp<=0){e.dead=EMODEL[e.t]&&MD[EMODEL[e.t].m]&&SET.models?3.2:1.2;monSnd(e,'death');sfx.die(at(e.x,e.y));G.kills++;try{pwKill(e)}catch(_){}spark(e.x,e.y,e.z+ET[e.t].sz*.5,1.2);
     const r=Math.random();if(!ET[e.t].boss&&r<.3){const k=r<.1?'health':r<.2?(P.weapons[2]?'orb':'ammo'):'ammo';items.push({k,x:e.x,y:e.y,z:cell(e.x,e.y).f})}
     P.kills++;ach('first');dropCoins(e);if(t.guardian)guardianDown(e);if(!ARTB&&e.t==='sobek'&&!G.have.knot&&!items.some(i=>i.k==='knot'))items.push({k:'knot',x:e.x,y:e.y,z:cell(e.x,e.y).f});if(!ARTB&&e.t==='anubis'&&!G.have.eye&&!items.some(i=>i.k==='eye'))items.push({k:'eye',x:e.x,y:e.y,z:cell(e.x,e.y).f});if(e.t==='queen')ach('queen');if(e.t==='anubis')ach('anubis');if(e.t==='boss')ach('priest');if(G.diff===3){}if(e.t==='queen'&&!G.got.mask&&!ARTB){items.push({k:'mask',x:e.x,y:e.y,z:cell(e.x,e.y).f,id:'mask'});say('The Serpent Queen falls. She drops a golden mask!',4);sfx.boss()}
     if(e.t==='boss'){say('The High Priest is destroyed! The altar is awake',4);sfx.boss()}
@@ -1616,7 +1616,7 @@ function update(dt){
   const here=cell(P.x,P.y),surf=here.water,jump=keys[K.jump]||keys.KeyC||touchJump||padJump,down=keys[K.down]||keys.ControlLeft||padDown;
   P.swim=surf!=null&&P.z<surf-.42;
   if(P.swim&&!P.wasSwim&&P.vz<-1.5)sfx.splash();P.wasSwim=P.swim;
-  const run=keys[K.run]||keys.ShiftRight;let sp=(P.swim?2.6:run?4.4:3.2)*((HEROES[G.hero]||HEROES.s).sp);if(!P.swim&&surf!=null&&P.z<surf)sp*=.65;
+  const run=keys[K.run]||keys.ShiftRight;let sp=(P.swim?2.6:run?4.4:3.2)*((HEROES[G.hero]||HEROES.s).sp);if(!P.swim&&surf!=null&&P.z<surf)sp*=.65;if(PWR('swift'))sp*=1.15;
   if(P.glide)sp=Math.max(sp,4.4);
   const step=P.swim?1.05:P.onGround?.45:.5;
   if(P.onGround&&!P.swim){const mv=Math.min(.5,Math.hypot(P.x-(P.slx??P.x),P.y-(P.sly??P.y)));P.stepD=(P.stepD||0)+mv;if(P.stepD>.62){P.stepD=0;const q=cell(P.x,P.y);stepSnd(q.water!=null&&q.water>P.z?'water':(q.ft===T.sandfloor||L.sky&&q.sky&&LVI===4)?'sand':(q.ft===T.gold)?'metal':'stone')}}P.slx=P.x;P.sly=P.y;
@@ -1642,7 +1642,7 @@ function update(dt){
   }else{
     if(P.z<gnd)P.z=gnd;
     if(P.onGround&&P.z>gnd&&P.z-gnd<.3&&P.vz<=0)P.z=gnd;// walk down steps smoothly
-    if(P.onGround)P.jumpHeldGround=false;if(jump&&P.onGround&&!P.jumpHeld&&!(P.hover&&G.jet&&(P.fuel>0||(G.mut&&G.mut.jet))&&false)){P.vz=G.have.sandals?4.6:3.2;P.onGround=false;sfx.jump()}
+    if(P.onGround){P.jumpHeldGround=false;P.dj=false}if(jump&&!P.onGround&&!P.jumpHeld&&!P.swim&&!P.dj&&PWR('wings')&&P.vz<2){P.vz=3.6;P.dj=true;sfx.jump();try{for(let i=0;i<6;i++)spark(P.x+(Math.random()-.5)*.5,P.y+(Math.random()-.5)*.5,P.z+.2,.5)}catch(_){}}else if(jump&&P.onGround&&!P.jumpHeld&&!(P.hover&&G.jet&&(P.fuel>0||(G.mut&&G.mut.jet))&&false)){P.vz=G.have.sandals?4.6:3.2;P.onGround=false;sfx.jump()}
     if(!P.onGround||P.z>gnd){P.vz-=9.5*dt;P.glide=false;
       if(G.god&&jump){P.vz=Math.max(P.vz,1.6);P.glide=true}
       else if(G.jet&&jump&&P.vz<1.2&&(P.fuel>0||(G.mut&&G.mut.jet))){P.vz=Math.min(3,P.vz+16*dt);if(!(G.mut&&G.mut.jet))P.fuel=Math.max(0,P.fuel-14*dt);P.jetT=(P.jetT||0)-dt;if(P.jetT<=0){P.jetT=.12;noise(.12,500,.05,'lowpass')}if(Math.random()<.6)fx.push({x:P.x-Math.cos(P.a)*.3,y:P.y-Math.sin(P.a)*.3,z:P.z+.3,t:.4,max:.4,sc:.25,sp:'flame',vz:-2});if(P.fuel<=0&&!(G.mut&&G.mut.jet))say('Jetpack fuel empty!',1.4)}
@@ -1659,7 +1659,7 @@ function update(dt){
   P.shake=Math.max(0,(P.shake||0)-dt*.5);const tgt=P.z+EYE+(moving&&SET.bob!==false?Math.sin(P.bob)*.035:0)+(P.shake?(Math.random()-.5)*P.shake*.4:0);P.eyeZ+=(tgt-P.eyeZ)*(P.onGround?Math.min(1,dt*16):1);
   const eyeCell=cell(P.x,P.y);P.under=eyeCell.water!=null&&P.eyeZ<eyeCell.water;
   if(P.under!==P.wasUnder){underwaterAudio(P.under);if(!P.under&&P.air<3)tone(300,.2,'sine',.05,0,600)}P.wasUnder=P.under;
-  if(P.under&&!G.have.mask){P.air-=dt;if(Math.random()<dt*2)sfx.bubble();if(P.air<0){P.air=0;P.drownT=(P.drownT||0)-dt;if(P.drownT<=0){P.drownT=.6;hurtPlayer(7,'Drowned')}}}
+  if(P.under&&!G.have.mask&&!PWR('breath')){P.air-=dt;if(Math.random()<dt*2)sfx.bubble();if(P.air<0){P.air=0;P.drownT=(P.drownT||0)-dt;if(P.drownT<=0){P.drownT=.6;hurtPlayer(7,'Drowned')}}}
   else P.air=Math.min(7,P.air+dt*3);
   // seen map
   for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const cx=(P.x|0)+x,cy=(P.y|0)+y;if(cx>=0&&cy>=0&&cx<L.W&&cy<L.H&&x*x+y*y<30)seen[cy*L.W+cx]=1}
@@ -2192,7 +2192,7 @@ function enterLevel(i){audio();loadLevel(i);setRes();state='play';show(null);mus
 function finishLevel(){if(L&&L.bonus){finishBonus();return}if(LVI===7){const first=!(TG0&&JSON.parse(TG0).got.trained);if(TG0){G=JSON.parse(TG0);TG0=null}if(first){G.got.trained=1;G.gold=(G.gold||0)+50;saveG()}ach('trained');LVI=0;openValley(first?'Training complete! Here are 50 gold to start. Good luck in the temples.':'Training complete!');return}
   if(LVI===6){ach('builder');state='edit';openEditor('You reached the altar of your own temple!');return}
   sfx.relic();G.hp=Math.max(P.hp,60);G.maxhp=P.maxhp;G.ammo={...P.ammo};G.weapons=P.weapons.slice();G.gold=P.gold;G.fuel=P.fuel||0;G.armor=P.armor||0;
-  const first=!G.done[LVI];G.done[LVI]=true;if(LVI<6)G.unlocked=Math.max(G.unlocked,Math.min(5,LVI+1));saveG();music(false);
+  const first=!G.done[LVI];G.done[LVI]=true;try{pwAward(LVI)}catch(e){console.warn('pw',e)}if(LVI<6)G.unlocked=Math.max(G.unlocked,Math.min(5,LVI+1));saveG();music(false);
   if(G.diff===3)ach('night');
   if(LVI===3){const sc0=shardCount();playEnding(sc0===NSH,sc0,()=>{state='won';show('end');const sc=shardCount(),vs=VESSELS.filter(k=>G.got[k]).length,all=sc===NSH&&vs===VESSELS.length;
     if(all){try{localStorage.setItem('tomb3d.god','1')}catch(e){}}if(sc===NSH)ach('sunking');
@@ -5165,6 +5165,81 @@ HOOK.level.push(lv=>{try{if(BONUS_OF[lv]==null||G.endless)return;const c=CLASSIC
   setTimeout(()=>{if(LVI!==lv||state!=='play')return;say(G.bkeys&&G.bkeys[lv]?`The bonus portal to ${c.name} is open. Find the glowing archway.`:`This temple hides a bonus portal to ${c.name} (${c.style} style). Find the golden Cartouche to open it.`,5)},7000)}catch(_){}});
 {let near=0;HOOK.update.push(dt=>{if(typeof state==='undefined'||state!=='play'||!L||BONUS_OF[LVI]==null)return;near-=dt;if(near>0)return;near=1;
   const ct=items.find(i=>i.k==='cartouche');if(!ct)return;const d=Math.hypot(ct.x-P.x,ct.y-P.y);if(d<7&&!ct.felt){ct.felt=1;try{say('You sense the golden Cartouche nearby...',2.5);tone(880,.25,'sine',.05);setTimeout(()=>tone(1320,.3,'sine',.04),180)}catch(_){}}})}
+
+/* ================= The Sun-Born =================
+   Every temple you finish grants one of twelve lasting powers. Gather all twelve and you become the Sun-Born,
+   the chosen one foretold to restore Ma'at (the balance of the world) and face Apep in the Sanctum of Ra.
+   The final boss scales to you: few powers make it a desperate fight, the Sun-Born can win in style. */
+const POWERS=[
+ {id:'swift', lv:0, name:'Swift Feet',      what:'You run faster.'},
+ {id:'breath',lv:1, name:'Breath of Nun',   what:'You can breathe under water.'},
+ {id:'eye',   lv:2, name:'Eye of Horus',    what:'You see better in the dark.'},
+ {id:'skin',  lv:4, name:'Skin of Set',     what:'You take less damage.'},
+ {id:'mercy', lv:5, name:'Mercy of Isis',   what:'Your wounds slowly heal when life is low.'},
+ {id:'thoth', lv:8, name:'Sight of Thoth',  what:'Hidden walls sparkle when you are near.'},
+ {id:'heart', lv:9, name:'Heart of Osiris', what:'Your maximum life rises by 50.'},
+ {id:'fist',  lv:16,name:'Sun Fist',        what:'Every weapon hits a quarter harder.'},
+ {id:'wrath', lv:17,name:'Wrath of Ra',     what:'Every eighth foe you slay unleashes a burst of sunfire.'},
+ {id:'anubis',lv:18,name:'Pass of Anubis',  what:'Once per temple, you rise again when you fall.'},
+ {id:'sobek', lv:19,name:'Jaws of Sobek',   what:'Each foe you slay restores a little life.'},
+ {id:'wings', lv:20,name:'Wings of Horus',  what:'Jump again in mid-air.'}];
+const STAGES=['Seeker','Initiate','Acolyte','Adept','Guardian','Champion','Sun-Touched','Radiant','Exalted','Ascendant','Avatar','Light of Ra','The Sun-Born'];
+function pwCount(){return G&&G.pw?POWERS.filter(p=>G.pw[p.id]).length:0}
+function PWR(id){return !!(G&&G.pw&&G.pw[id])}
+function PWR_SUN(){return pwCount()>=POWERS.length}
+let PW_NEW=null;
+function pwAward(lv){if(G.endless)return;const p=POWERS.find(p=>p.lv===lv);if(!p)return;G.pw=G.pw||{};if(G.pw[p.id])return;
+  G.pw[p.id]=1;if(p.id==='heart'){G.maxhp=(G.maxhp||100)+50;G.hp=G.maxhp}PW_NEW=p;saveG()}
+let pwKills=0;
+function pwKill(e){if(PWR('sobek')&&P.hp<P.maxhp)P.hp=Math.min(P.maxhp,P.hp+4);
+  if(PWR('wrath')){pwKills++;if(pwKills>=8){pwKills=0;finFlash=.5;try{sfx.boom()}catch(_){}say('Wrath of Ra!',1.5);
+    for(const o of ents){if(o===e||o.dead||o.gone||ET[o.t].prop)continue;const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<6)damageEnemy(o,ET[o.t].boss?40:90,null,true)}
+    for(let i=0;i<20;i++){const a=i/20*Math.PI*2;spark(P.x+Math.cos(a)*1.5,P.y+Math.sin(a)*1.5,P.z+.6,1)}}}}
+HOOK.level.push(lv=>{pwKills=0;if(!P)return;
+  if(PWR('eye')&&L)L.ambient=Math.min(.75,(L.ambient||.3)+.14);
+  // the final boss answers to how far you have come
+  if(lv===3&&!G.endless){const n=pwCount(),k=PWR_SUN()?.7:1.45-n*.055;for(const e of ents){if(ET[e.t]&&ET[e.t].boss){e.hp=Math.round(e.hp*k);if(e.max)e.max=Math.round(e.max*k)}}
+    setTimeout(()=>{if(LVI===3&&state==='play')say(PWR_SUN()?'Apep trembles. The Sun-Born has come to restore Ma\'at.':`Apep senses your weakness: only ${n} of 12 powers. The fight will be hard.`,5)},4000)}});
+{let mt=0,st=0;HOOK.update.push(dt=>{if(typeof state==='undefined'||state!=='play'||!P||P.hp<=0)return;
+  if(PWR('mercy')&&P.hp<P.maxhp*.5){mt+=dt;if(mt>2.2){mt=0;P.hp=Math.min(P.maxhp,P.hp+1)}}
+  if(PWR('thoth')){st-=dt;if(st<=0){st=1.1;const R=7,x0=Math.floor(P.x),y0=Math.floor(P.y);
+    for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<0||y<0||x>=L.W||y>=L.H)continue;const q=L.cells[y*L.W+x],d=q&&q.door;
+      if(d&&d.kind==='push'&&!d.opening&&!d.open){spark(x+.5+(Math.random()-.5)*.6,y+.5+(Math.random()-.5)*.6,q.f+.4+Math.random()*1.4,.45)}}}}})}
+
+/* ---- The evolution scene shown after each temple ---- */
+function pwFigure(n,full){const k=n/12,gold=`hsl(${38+k*10},${40+k*55}%,${30+k*35}%)`,rays=n*3;let r='';
+  for(let i=0;i<rays;i++){const a=i/rays*Math.PI*2,l=70+k*50;r+=`<line x1="${100+Math.cos(a)*48}" y1="${78+Math.sin(a)*48}" x2="${100+Math.cos(a)*l}" y2="${78+Math.sin(a)*l}" stroke="#ffcf5a" stroke-width="${1.5+k*2}" opacity="${.25+k*.6}"/>`}
+  const wings=n>=6?`<path d="M88 120 C40 100 18 130 6 168 C34 150 56 150 84 150Z M112 120 C160 100 182 130 194 168 C166 150 144 150 116 150Z" fill="${gold}" opacity="${.35+k*.6}"/>`:'';
+  return `<svg viewBox="0 0 200 300" width="100%" height="100%"><defs><radialGradient id="pwg"><stop offset="0" stop-color="#fff3c0" stop-opacity="${.3+k*.7}"/><stop offset="1" stop-color="#ff9a1a" stop-opacity="0"/></radialGradient>
+  <filter id="pwf"><feGaussianBlur stdDeviation="${2+k*6}"/></filter></defs>
+  <circle cx="100" cy="78" r="${40+k*60}" fill="url(#pwg)"/>${r}<circle cx="100" cy="78" r="44" fill="none" stroke="#ffd56a" stroke-width="${1+k*3}" opacity="${.3+k*.7}"/>
+  ${wings}<g filter="${n>0?'':''}"><g fill="${gold}" stroke="#2a1a08" stroke-width="2">
+  <circle cx="100" cy="78" r="17"/><path d="M84 66 L100 52 L116 66 L112 70 L100 62 L88 70Z"/>
+  <path d="M80 98 L120 98 L116 150 L84 150Z"/><path d="M84 148 L116 148 L126 192 L74 192Z"/><path d="M86 190 L98 190 L97 284 L84 284Z M102 190 L114 190 L116 284 L103 284Z"/><path d="M80 284 L98 284 L98 292 L76 292Z M102 284 L120 284 L124 292 L102 292Z"/><path d="M86 102 L114 102 L112 112 L88 112Z" fill="#2f6fd6" opacity=".8"/>
+  <path d="M80 100 L62 150 L69 154 L86 116Z M120 100 L138 150 L131 154 L114 116Z"/>
+  <path d="M136 150 C150 132 158 120 150 104 C146 118 140 126 130 142Z" fill="#c9c2b0"/></g></g>
+  ${full?'<circle cx="100" cy="78" r="98" fill="none" stroke="#fff2b0" stroke-width="3" opacity=".9"/>':''}</svg>`}
+function pwShow(p,done){const n=pwCount(),full=n>=12;let ov=$('pwOv');if(!ov){ov=document.createElement('div');ov.id='pwOv';document.body.appendChild(ov);
+  const st=document.createElement('style');st.textContent=`#pwOv{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#2a1806ee,#070402f5);color:#f3e2bd;font-family:system-ui,sans-serif;animation:pwIn .6s ease}
+  @keyframes pwIn{from{opacity:0}to{opacity:1}}#pwOv .pw{display:flex;gap:28px;align-items:center;max-width:920px;width:94%;flex-wrap:wrap;justify-content:center}
+  #pwOv .fig{width:min(260px,40vw);height:min(390px,60vh);animation:pwGlow 2.4s ease-in-out infinite}@keyframes pwGlow{50%{filter:drop-shadow(0 0 18px #ffb52e)}}
+  #pwOv h2{margin:0 0 4px;font-size:clamp(14px,2vw,18px);letter-spacing:.18em;color:#d8a64a;text-transform:uppercase}#pwOv h1{margin:0 0 10px;font-size:clamp(26px,4.2vw,44px);color:#ffd56a}
+  #pwOv .new{font-size:clamp(16px,2.2vw,22px);margin:0 0 6px}#pwOv .new b{color:#ffd56a}#pwOv p{margin:6px 0;line-height:1.45;font-size:clamp(14px,1.8vw,17px)}
+  #pwOv .slots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0}#pwOv .sl{font-size:11px;padding:6px 4px;border-radius:6px;text-align:center;background:#1a1208;border:1px solid #4a3416;color:#6a5a40;min-height:30px}
+  #pwOv .sl.on{background:#3a2608;border-color:#e0a83a;color:#ffe3a0}#pwOv .sl.nw{box-shadow:0 0 12px #ffb52e;border-color:#ffd56a}#pwOv button{margin-top:10px}`;document.head.appendChild(st)}
+  const txt=document.createElement('div');txt.style.cssText='flex:1;min-width:280px;max-width:520px';
+  txt.innerHTML=`<h2>${full?'The prophecy is fulfilled':'The evolution of the Sun-Born'}</h2><h1>${STAGES[n]}</h1>
+   <div class="new">New power: <b>${p.name}</b></div><p>${p.what}</p>
+   <div class="slots">${POWERS.map(q=>`<div class="sl${G.pw[q.id]?' on':''}${q===p?' nw':''}">${G.pw[q.id]?q.name:'?'}</div>`).join('')}</div>
+   <p>${full?'All twelve powers burn within you. You are the Sun-Born, the chosen one who will restore Ma\'at. Go to the Sanctum of Ra and end Apep.':`${n} of 12 powers. Each temple you conquer makes you stronger. Gather all twelve to become the Sun-Born, the one who will restore Ma'at and defeat Apep.`}</p>
+   <button class="go" id="pwGo">Continue</button>`;
+  ov.innerHTML='';const w=document.createElement('div');w.className='pw';const f=document.createElement('div');f.className='fig';f.innerHTML=pwFigure(n,full);w.appendChild(f);w.appendChild(txt);ov.appendChild(w);ov.hidden=false;
+  try{sfx.relic();setTimeout(()=>tone(523,.4,'sine',.05),300);setTimeout(()=>tone(784,.6,'sine',.05),600)}catch(_){}
+  const go=()=>{ov.hidden=true;removeEventListener('keydown',kd,true);done&&done()},kd=e=>{if(e.code==='Enter'||e.code==='Space'||e.code==='Escape'){e.preventDefault();e.stopPropagation();go()}};
+  $('pwGo').onclick=go;setTimeout(()=>addEventListener('keydown',kd,true),600)}
+{const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);if(PW_NEW){const p=PW_NEW;PW_NEW=null;setTimeout(()=>pwShow(p),400)}return r}}
+/* Sun-Born glow on the HUD */
+HOOK.update.push(()=>{const h=$('hudc');if(!h)return;const on=state==='play'&&PWR_SUN();if(on!==h._sb){h._sb=on;h.style.filter=on?'drop-shadow(0 0 6px #ffb52e)':''}});
 
 /* ================= Weapon feel, part 2 =================
    The weapon lags a little as you turn, dips when you land, the view kicks up on heavy shots,

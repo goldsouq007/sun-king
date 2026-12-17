@@ -962,7 +962,7 @@ function panOf(x,y){if(!P)return 0;const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy)||
 
 // draw all LibreQuake-model enemies, gibs and Fury pickups, grouped by texture
 let ADT=0;
-function renderMDLs(){if(!Object.keys(MD).length)return;const groups={};const add=(k,a)=>(groups[k]=groups[k]||[]);
+function renderMDLs(){if(!Object.keys(MD).length)return;const groups={};const add=(k,a)=>{if(!groups[k]){const g=(MDLBUF[k]=MDLBUF[k]||{F:null,n:0});g.n=0;groups[k]=g}return groups[k]};
   for(const e of ents){const em=typeof qmVar==='function'?qmVar(e):EMODEL[e.t];if(!em||!MD[em.m])continue;if((e.t==='wraith'||e.t==='ghost')&&!e.dead&&!e.hurtT&&Math.sin(time*(e.t==='ghost'?11:9)+e.wob*5)>(e.t==='ghost'?.75:.82))continue;const dx=e.x-P.x,dy=e.y-P.y;if(dx*dx+dy*dy>24*24)continue;if(dx*dx+dy*dy>9&&dx*Math.cos(P.a)+dy*Math.sin(P.a)<-1.5)continue;const t=ET[e.t],q=cell(e.x,e.y);
     const [f0,f1,lp]=animFrame(e,ANIMS[em.m],ADT);let W;
     if(e.ceil)W=chain(M.t(e.x,q.c,e.y),M.rz(Math.PI),M.ry(-Math.PI/2+(e.face??0)));else W=chain(M.t(e.x,e.z,e.y),M.ry(Math.PI/2-(e.face??0)));
@@ -972,7 +972,8 @@ function renderMDLs(){if(!Object.keys(MD).length)return;const groups={};const ad
   for(const it of items){if(it.k!=='fury'||!MD.quaddama)continue;const W=chain(M.t(it.x,it.z+.25+Math.sin(time*2.5)*.08,it.y),M.ry(time*2),M.s(.55,.55,.55));drawMDL('quaddama','',0,0,0,W,2.2,true,add('quaddama|'),false)}
   for(const b of GIBS){if(!b.m||!MD[b.m])continue;const W=chain(M.t(b.x,b.z-b.s*.4,b.y),M.ry(b.r),M.rx(b.r*.7),M.s(b.s*2.2,b.s*2.2,b.s*2.2));drawMDL(b.m,b.tint||'',0,0,0,W,Math.min(1.4,cell(b.x,b.y).light*1.1+.2),false,add(b.m+'|'+(b.tint||'')),false)}
   gl.uniform1i(LOC.uMode,6);
-  for(const [k,arr] of Object.entries(groups)){const [mn,tint]=k.split('|');const tx=mdlTex(mn,tint||undefined);if(!tx||!arr.length)continue;gl.bindTexture(gl.TEXTURE_2D,tx);drawArr(new Float32Array(arr))}}
+  for(const [k,arr] of Object.entries(groups)){const [mn,tint]=k.split('|');const tx=mdlTex(mn,tint||undefined);if(!tx||!arr.n)continue;gl.bindTexture(gl.TEXTURE_2D,tx);drawArr(arr.F.subarray(0,arr.n))}}
+const MDLBUF={};
 
 /* ---- first-person 3D weapons (LibreQuake view models) ---- */
 const VW=[{m:'v_axe',fire:[[1,4],[5,8]],fps:18,oy:4},{m:'v_shot',fire:[[1,6]],fps:22,oy:1.5,oz:1},{m:'v_light',fire:[[1,4]],fps:14,loop:1,oy:6},{m:'v_rock',fire:[[1,6]],fps:16,oy:7},{m:'v_nail2',fire:[[1,8]],fps:24,loop:1,oy:7},{m:'v_rock',fire:[[1,6]],fps:12,oy:7},{m:'v_light',fire:[[1,4]],fps:16,oy:6}];
@@ -4288,21 +4289,25 @@ function mdlTex(name,tint){const m=MD[name];if(!m)return null;const key='texq_'+
 // rounded shading: light each corner by the averaged direction of the faces that meet there
 const KEY=(()=>{const v=[.45,.8,.35],l=Math.hypot(...v);return v.map(a=>a/l)})();
 function drawMDL(name,tint,f0,f1,lerp,W,baseL,flash,out,fitLen){const m=MD[name];const A=m.frames[f0],B=m.frames[f1],s=1/(fitLen?m.len:m.height);
-  const nv=m.nv,Pw=new Float32Array(nv*3),Nn=new Float32Array(nv*3);
-  for(let v=0;v<nv;v++){const x=(A[v*3]+(B[v*3]-A[v*3])*lerp)*s,y=(A[v*3+1]+(B[v*3+1]-A[v*3+1])*lerp-m.minY)*s,z=(A[v*3+2]+(B[v*3+2]-A[v*3+2])*lerp)*s;
-    Pw[v*3]=W[0]*x+W[4]*y+W[8]*z+W[12];Pw[v*3+1]=W[1]*x+W[5]*y+W[9]*z+W[13];Pw[v*3+2]=W[2]*x+W[6]*y+W[10]*z+W[14]}
-  const FN=new Float32Array(m.nt*3);
-  for(let t=0;t<m.nt;t++){const a=m.idx[t*3]*3,b=m.idx[t*3+1]*3,c=m.idx[t*3+2]*3;const ux=Pw[b]-Pw[a],uy=Pw[b+1]-Pw[a+1],uz=Pw[b+2]-Pw[a+2],vx=Pw[c]-Pw[a],vy=Pw[c+1]-Pw[a+1],vz=Pw[c+2]-Pw[a+2];
-    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;FN[t*3]=nx;FN[t*3+1]=ny;FN[t*3+2]=nz;for(const p of [a,b,c]){Nn[p]+=nx;Nn[p+1]+=ny;Nn[p+2]+=nz}}
+  // speed: scratch buffers are kept per model, normals are normalised once per vertex, and output goes straight into a typed buffer
+  const nv=m.nv,nt=m.nt,idx=m.idx,uv=m.uv;if(!m._Pw){m._Pw=new Float32Array(nv*3);m._Nn=new Float32Array(nv*3);m._FN=new Float32Array(nt*3)}const Pw=m._Pw,Nn=m._Nn,FN=m._FN;Nn.fill(0);
+  const w0=W[0],w1=W[1],w2=W[2],w4=W[4],w5=W[5],w6=W[6],w8=W[8],w9=W[9],w10=W[10],w12=W[12],w13=W[13],w14=W[14],mY=m.minY;
+  for(let v=0,p=0;v<nv;v++,p+=3){const x=(A[p]+(B[p]-A[p])*lerp)*s,y=(A[p+1]+(B[p+1]-A[p+1])*lerp-mY)*s,z=(A[p+2]+(B[p+2]-A[p+2])*lerp)*s;
+    Pw[p]=w0*x+w4*y+w8*z+w12;Pw[p+1]=w1*x+w5*y+w9*z+w13;Pw[p+2]=w2*x+w6*y+w10*z+w14}
+  for(let t=0,q=0;t<nt;t++,q+=3){const a=idx[q]*3,b=idx[q+1]*3,c=idx[q+2]*3;const ux=Pw[b]-Pw[a],uy=Pw[b+1]-Pw[a+1],uz=Pw[b+2]-Pw[a+2],vx=Pw[c]-Pw[a],vy=Pw[c+1]-Pw[a+1],vz=Pw[c+2]-Pw[a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;FN[q]=nx;FN[q+1]=ny;FN[q+2]=nz;Nn[a]+=nx;Nn[a+1]+=ny;Nn[a+2]+=nz;Nn[b]+=nx;Nn[b+1]+=ny;Nn[b+2]+=nz;Nn[c]+=nx;Nn[c+1]+=ny;Nn[c+2]+=nz}
+  for(let p=0;p<nv*3;p+=3){const l=Math.sqrt(Nn[p]*Nn[p]+Nn[p+1]*Nn[p+1]+Nn[p+2]*Nn[p+2])||1;Nn[p]/=l;Nn[p+1]/=l;Nn[p+2]/=l}
   // which way is "outward": compare with the face normal so either winding works
-  const cx=W[12],cz=W[14],ex=Math.cos(P.a),ez=Math.sin(P.a);
-  for(let t=0;t<m.nt;t++){for(let j=0;j<3;j++){const v=m.idx[t*3+j],p=v*3;let nx=Nn[p],ny=Nn[p+1],nz=Nn[p+2];const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
-      if(nx*FN[t*3]+ny*FN[t*3+1]+nz*FN[t*3+2]<0){nx=-nx;ny=-ny;nz=-nz}
+  const cx=w12,cz=w14,ex=Math.cos(P.a),ez=Math.sin(P.a),k0=KEY[0],k1=KEY[1],k2=KEY[2];
+  let need=out.n+nt*21;if(!out.F||out.F.length<need){const F=new Float32Array(Math.max(need*1.5|0,4096));if(out.F)F.set(out.F.subarray(0,out.n));out.F=F}const F=out.F;let o=out.n;
+  for(let t=0,q=0;t<nt;t++,q+=3){const fx=FN[q],fy=FN[q+1],fz=FN[q+2];for(let j=0;j<3;j++){const p=idx[q+j]*3;let nx=Nn[p],ny=Nn[p+1],nz=Nn[p+2];
+      if(nx*fx+ny*fy+nz*fz<0){nx=-nx;ny=-ny;nz=-nz}
       // the face may point inward depending on the model's winding: decide by the vertex's side of the body centre
-      const ox=Pw[p]-cx,oz=Pw[p+2]-cz;if(nx*ox+nz*oz<0&&Math.abs(ny)<.7){nx=-nx;ny=-ny;nz=-nz}
-      const dif=Math.max(0,nx*KEY[0]+ny*KEY[1]+nz*KEY[2]),amb=.42+.18*ny,rim=Math.pow(Math.max(0,1-Math.abs(nx*ex+nz*ez)),3)*.35;
-      const L=flash?2.2:Math.min(2,baseL*(amb+.72*dif+rim));
-      out.push(Pw[p],Pw[p+1],Pw[p+2],m.uv[t*6+j*2],m.uv[t*6+j*2+1],0,L)}}};
+      const ox=Pw[p]-cx,oz=Pw[p+2]-cz;if(nx*ox+nz*oz<0&&(ny<.7&&ny>-.7)){nx=-nx;ny=-ny;nz=-nz}
+      const d=nx*k0+ny*k1+nz*k2,dif=d>0?d:0,amb=.42+.18*ny;let r=nx*ex+nz*ez;r=1-(r<0?-r:r);if(r<0)r=0;const rim=r*r*r*.35;
+      const Lv=baseL*(amb+.72*dif+rim);
+      F[o]=Pw[p];F[o+1]=Pw[p+1];F[o+2]=Pw[p+2];F[o+3]=uv[t*6+j*2];F[o+4]=uv[t*6+j*2+1];F[o+5]=0;F[o+6]=flash?2.2:(Lv<2?Lv:2);o+=7}}
+  out.n=o};
 // prepare the detailed skins as a temple loads, so the first sight of a monster doesn't stutter
 /* ===== Egyptian finish for the weapons in your hand =====
    Grey gunmetal becomes polished bronze and gold; red parts become lapis blue, turquoise or carnelian,
@@ -5779,9 +5784,9 @@ function draw(){if(!WP3.parts||!SET.models||P.swimHide)return false;if(P.wf==nul
   for(const p of w.parts){const A=anim(P.w,p.k,t,held,seq);if(!A)continue;const Lm=A.cam?M.mul(A,VM):M.mul(VM,A),F=M.mul(WV,Lm),b=p.b;
     for(let i=0;i<b.len;i++){const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
       BUF[o]=F[0]*x+F[4]*y+F[8]*z+F[12];BUF[o+1]=F[1]*x+F[5]*y+F[9]*z+F[13];BUF[o+2]=F[2]*x+F[6]*y+F[10]*z+F[14];BUF[o+3]=b.uv[i*2];BUF[o+4]=b.uv[i*2+1];BUF[o+5]=0;
-      if(b.g[i]){BUF[o+6]=2.1}else{const nx=b.n[i*3],ny=b.n[i*3+1],nz=b.n[i*3+2];let ex=Lm[0]*nx+Lm[4]*ny+Lm[8]*nz,ey=Lm[1]*nx+Lm[5]*ny+Lm[9]*nz,ez=Lm[2]*nx+Lm[6]*ny+Lm[10]*nz;const l=Math.hypot(ex,ey,ez)||1;ex/=l;ey/=l;ez/=l;
-        const cx=Lm[0]*x+Lm[4]*y+Lm[8]*z+Lm[12],cy=Lm[1]*x+Lm[5]*y+Lm[9]*z+Lm[13],cz=Lm[2]*x+Lm[6]*y+Lm[10]*z+Lm[14],cl=Math.hypot(cx,cy,cz)||1,vx=-cx/cl,vy=-cy/cl,vz=-cz/cl;
-        const d=ex*LDc[0]+ey*LDc[1]+ez*LDc[2],hx=LDc[0]+vx,hy=LDc[1]+vy,hz=LDc[2]+vz,hl=Math.hypot(hx,hy,hz)||1,sp=Math.pow(Math.max(0,(ex*hx+ey*hy+ez*hz)/hl),22)*b.sp[i]*.9,rim=Math.pow(1-Math.abs(ex*vx+ey*vy+ez*vz),3)*.18;
+      if(b.g[i]){BUF[o+6]=2.1}else{const nx=b.n[i*3],ny=b.n[i*3+1],nz=b.n[i*3+2];let ex=Lm[0]*nx+Lm[4]*ny+Lm[8]*nz,ey=Lm[1]*nx+Lm[5]*ny+Lm[9]*nz,ez=Lm[2]*nx+Lm[6]*ny+Lm[10]*nz;const l=Math.sqrt(ex*ex+ey*ey+ez*ez)||1;ex/=l;ey/=l;ez/=l;
+        const cx=Lm[0]*x+Lm[4]*y+Lm[8]*z+Lm[12],cy=Lm[1]*x+Lm[5]*y+Lm[9]*z+Lm[13],cz=Lm[2]*x+Lm[6]*y+Lm[10]*z+Lm[14],cl=Math.sqrt(cx*cx+cy*cy+cz*cz)||1,vx=-cx/cl,vy=-cy/cl,vz=-cz/cl;
+        const d=ex*LDc[0]+ey*LDc[1]+ez*LDc[2],hx=LDc[0]+vx,hy=LDc[1]+vy,hz=LDc[2]+vz,hl=Math.sqrt(hx*hx+hy*hy+hz*hz)||1,sp=Math.pow(Math.max(0,(ex*hx+ey*hy+ez*hz)/hl),22)*b.sp[i]*.9,rim=Math.pow(1-Math.abs(ex*vx+ey*vy+ez*vz),3)*.18;
         BUF[o+6]=Math.min(1.6,L0*(.3+.55*Math.max(0,d)+rim)+sp*Math.min(1,L0+.2))}o+=7}}
   gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1i(LOC.uMode,6);gl.uniform1f(LOC.uFog,0);gl.bindTexture(gl.TEXTURE_2D,tex());drawArr(BUF.subarray(0,o));return true}
 try{build();WP3.ready=true}catch(e){console.warn('weapons3d build failed',e)}

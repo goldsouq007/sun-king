@@ -5875,26 +5875,27 @@ function chapterCard(lv,s,tries=0){if(!SUNOF[lv]||window.__t)return;if(document.
 #sunBar .nx{flex-basis:100%;text-align:center;margin-top:3px;opacity:.9}
 @keyframes sunPulse{50%{box-shadow:0 0 0 3px #ffe080,0 0 16px #ffd040}}
 #valley .site .sn{display:inline-block;min-width:1.35em;height:1.35em;line-height:1.35em;border-radius:50%;margin-right:.35em;font:600 .78em system-ui;color:#1a1208;text-align:center;vertical-align:.08em}
+#sunSky{position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-50%);transition:left 2s ease,top 2s ease;text-align:center}
+#sunSky .orb{width:clamp(38px,5vw,64px);height:clamp(38px,5vw,64px);margin:0 auto;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fffbe0 0,#ffe070 35%,#ffb020 70%,#ff8a10 100%);box-shadow:0 0 18px 6px #ffd86099,0 0 60px 18px #ffb03055;animation:sunGlow 3s ease-in-out infinite}
+#sunSky.low .orb{background:radial-gradient(circle at 40% 38%,#fff0c8 0,#ffb060 40%,#ff6a30 80%,#d0402a 100%);box-shadow:0 0 20px 8px #ff8a4a99,0 0 70px 22px #ff5a2a55}
+#sunSky.moon .orb{background:radial-gradient(circle at 38% 36%,#ffffff 0,#e8ecff 45%,#b8c4e8 100%);box-shadow:0 0 16px 4px #c8d4ff88,0 0 50px 14px #8aa0ff33;animation:none}
+#sunSky .lbl{margin-top:6px;font:600 12px system-ui;color:#fff4d6;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
+@keyframes sunGlow{50%{box-shadow:0 0 26px 10px #ffd860aa,0 0 80px 26px #ffb03066}}
 #sunPath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 #sunWash{position:absolute;inset:0;pointer-events:none;z-index:0;mix-blend-mode:multiply;transition:background 1s}
 `;document.head.appendChild(st)})();
 /* ---- the valley map: numbered temples, the sun's road between them, a progress bar and the sky of the hour ---- */
 function sunValley(){const v=$('valley');if(!v)return;const g=G||{};
   for(const b of v.querySelectorAll('.site')){const s=SUNOF[+b.dataset.l];if(!s)continue;let n=b.querySelector('.sn');if(!n){n=document.createElement('span');n.className='sn';b.insertBefore(n,b.firstChild)}n.textContent=s.n;n.style.background=SEASONS[s.ch].col;n.title=SEASONS[s.ch].name+' · '+s.hour}
-  let svg=$('sunPath');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='sunPath';svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');$('vmap').after(svg)}
-  // only the next step of the sun's road is drawn, from the last temple cleared on the path to the next one
-  let h='';const nx0=nextOnPath();if(nx0){const k=nx0.n-1;let a=null;for(let i=k-1;i>=0;i--)if(g.done&&g.done[SUNPATH[i][0]]){a=SUNOF[SUNPATH[i][0]];break}
-    const pa=a&&VPOS[a.lv],pb=VPOS[nx0.lv];if(pa&&pb){const L1=`x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" vector-effect="non-scaling-stroke" stroke-linecap="round"`;
-      h=`<line ${L1} stroke="#000" stroke-width="7" opacity=".45"/><line ${L1} stroke="#ffd860" stroke-width="3.5" stroke-dasharray="8 7" opacity=".95"><animate attributeName="stroke-dashoffset" from="30" to="0" dur="1.2s" repeatCount="indefinite"/></line>`}}
-  svg.innerHTML=h;
-  // the sky of the valley follows how far the sun has travelled
-  const nDone=SUNPATH.filter(r=>g.done&&g.done[r[0]]).length,nx=nextOnPath();let w=$('sunWash');if(!w){w=document.createElement('div');w.id='sunWash';svg.after(w)}
-  const hour=nx?nx:SUNOF[3],t=hour.tint;w.style.background=nDone>=13?'transparent':`rgba(${Math.min(255,t[0]*230)|0},${Math.min(255,t[1]*230)|0},${Math.min(255,t[2]*230)|0},${hour.night?.5:.18})`;
-  // the bar of 13 suns under the title
-  let bar=$('sunBar');if(!bar){bar=document.createElement('div');bar.id='sunBar';const vh=v.querySelector('.vhead');if(vh)vh.appendChild(bar)}
-  let s='<span style="opacity:.85">☀ The sun\'s path:</span>',last='';for(const r of SUNPATH){const o=SUNOF[r[0]];if(o.ch!==last){s+=`<span class="lab" style="color:${SEASONS[o.ch].col}">${SEASONS[o.ch].name}</span>`;last=o.ch}
-    const d=g.done&&g.done[o.lv];s+=`<span class="sd${d?' done':''}${nx&&nx.lv===o.lv?' next':''}" style="color:${SEASONS[o.ch].col}" title="${o.n}. ${LNAMES[o.lv]} (${o.hour})"></span>`}
-  s+=nx?`<span class="nx">Next on the sun's path: <b>${o_(nx)}</b></span>`:'<span class="nx">The sun has made its whole journey.</span>';bar.innerHTML=s}
+  // a sun that crosses the map's sky from east to west as temples are cleared; at night a moon takes its place
+  for(const id of ['sunPath','sunBar'])if($(id))$(id).remove();
+  const nDone=SUNPATH.filter(r=>g.done&&g.done[r[0]]).length,nx=nextOnPath(),hour=nx||SUNOF[3];
+  let w=$('sunWash');if(!w){w=document.createElement('div');w.id='sunWash';$('vmap').after(w)}
+  const t=hour.tint;w.style.background=nDone>=13?'transparent':`rgba(${Math.min(255,t[0]*230)|0},${Math.min(255,t[1]*230)|0},${Math.min(255,t[2]*230)|0},${hour.night?.45:.15})`;
+  let sn=$('sunSky');if(!sn){sn=document.createElement('div');sn.id='sunSky';sn.innerHTML='<div class="orb"></div><div class="lbl"></div>';w.after(sn)}
+  const f=nDone>=13?.5:(hour.n-1)/12,x=90-80*f,y=15-Math.sin(Math.PI*Math.min(1,f*1.15))*9;
+  sn.style.left=x+'%';sn.style.top=y+'%';sn.className=hour.night&&nDone<13?'moon':(hour.ch==='rebirth'||f<.12||f>.62)?'low':'';
+  sn.querySelector('.lbl').textContent=nDone>=13?'The sun has made its journey':`${SEASONS[hour.ch].name} · ${hour.hour}`}
 const o_=o=>`${o.n}. ${LNAMES[o.lv]} · ${SEASONS[o.ch].name}, ${o.hour.toLowerCase()}`;
 {const _ov=openValley;openValley=function(...a){const r=_ov(...a);try{sunValley()}catch(e){}return r}}
 {const _dv=drawValley;drawValley=function(...a){const r=_dv(...a);try{sunValley()}catch(e){console.warn('sunValley',e)}return r}}

@@ -1468,7 +1468,7 @@ function loadLevel(i){
 let msgT=0;function say(t,d=2.8){$('msg').textContent=t;$('msg').classList.add('show');msgT=d}
 function switchW(i){if(G.mut&&G.mut.axe&&i!==0){if(time-(P.axeSay||-9)>3){P.axeSay=time;say('War axe only challenge: other weapons stay sheathed',1.8)}return}if(P.weapons[i]&&P.w!==i){P.w=i;P.kick=.6}}
 function hasAmmo(w){return w===0||(w===1&&P.ammo.bullets>0)||(w===2&&P.ammo.charges>0)||(w===3&&P.ammo.bombs>0)||(w===4&&P.ammo.oil>0)||(w===5&&P.ammo.rings>0)||(w===6&&P.ammo.power>0)}
-function hurtPlayer(d,why,sx,sy){if(state!=='play'||P.inv)return;buzz(Math.min(60,10+d*2));if(G.hero==='g')d*=.9;if(G.mut&&G.mut.glass)d*=2;if(G.mut&&G.mut.onehit)d=99999;if(sx!=null){P.hitA=Math.atan2(sy-P.y,sx-P.x);P.hitT=1}P.hitBy=whoHit(sx,sy,why);P.hitByT=1.8;d=Math.max(1,Math.round(d*DIFF[G.diff].dmg*(1+.2*(G.ngp||0))*(PWR('skin')?.8:1)*(PWR_SUN()?.85:1)));if(P.armor>0){const a=Math.min(P.armor,Math.round(d*.66));P.armor-=a;d-=a;if(d<=0){P.hurt=.4;tone(300,.08,'square',.04);return}}P.hp-=d;P.hurt=1;sfx.hurt();if(P.hp<=0){if(G.have.ankh&&!P.ankhUsed&&!(G.mut&&G.mut.onehit)&&!G.endless){P.ankhUsed=true;P.hp=Math.ceil(P.maxhp/2);P.inv=true;setTimeout(()=>{if(P)P.inv=false},1500);finFlash=.7;sfx.relic();say('The Ankh of Osiris breathes life back into you! (once per temple)',3.5);return}if(PWR('anubis')&&!P.anubisUsed&&!(G.mut&&G.mut.onehit)&&!G.endless){P.anubisUsed=true;P.hp=Math.ceil(P.maxhp*.6);P.inv=true;setTimeout(()=>{if(P)P.inv=false},1500);finFlash=.7;sfx.relic();say('Anubis turns you back from the Hall of Judgement! (once per temple)',3.5);return}P.hp=0;lose(why)}}
+function hurtPlayer(d,why,sx,sy){if(state!=='play'||P.inv)return;buzz(Math.min(60,10+d*2));if(G.hero==='g')d*=.9;if(G.mut&&G.mut.glass)d*=2;if(G.mut&&G.mut.onehit)d=99999;if(sx!=null){P.hitA=Math.atan2(sy-P.y,sx-P.x);P.hitT=1}P.hitBy=whoHit(sx,sy,why);P.hitByT=1.8;d=Math.max(1,Math.round(d*DIFF[G.diff].dmg*(1+.2*(G.ngp||0))*(PWR('skin')?.8:1)*(PWR_SUN()?.85:1)));if(P.armor>0){const a=Math.min(P.armor,Math.round(d*.66));P.armor-=a;d-=a;if(d<=0){P.hurt=.4;tone(300,.08,'square',.04);return}}P.hp-=d;P.hurt=1;sfx.hurt();if(P.hp>0&&P.hp<P.maxhp*.25&&PWR('anubis')&&!P.anubisUsed&&!G.endless){P.anubisUsed=true;P.inv=true;setTimeout(()=>{if(P)P.inv=false},4000);finFlash=.6;sfx.relic();say('The Shield of Anubis! Nothing can touch you for 4 seconds (once per temple)',3.5)}if(P.hp<=0){if(G.have.ankh&&!P.ankhUsed&&!(G.mut&&G.mut.onehit)&&!G.endless){P.ankhUsed=true;P.hp=Math.ceil(P.maxhp/2);P.inv=true;setTimeout(()=>{if(P)P.inv=false},1500);finFlash=.7;sfx.relic();say('The Ankh of Osiris breathes life back into you! (once per temple)',3.5);return}P.hp=0;lose(why)}}
 function dirVec(){const cp=Math.cos(P.pitch);return[Math.cos(P.a)*cp,Math.sin(P.a)*cp,Math.sin(P.pitch)]}
 function spark(x,y,z,sc=.5,col='spark'){fx.push({x,y,z,t:.25,max:.25,sc,sp:col})}
 let LIGHTHIT=false;function wlv(w=P.w){return(G.wlv&&G.wlv[w])||1}
@@ -1573,7 +1573,7 @@ function nearNpc(r=1.4){if(!L.npc||(G&&G.endless))return null;for(const n of L.n
 function use(){if(state!=='play')return;
   if(useSeal()||usePylon()||useKnot())return;
   if(typeof useTransporter==='function'&&useTransporter())return;
-  {const lk=nearLink();if(lk){useLink(lk);return}}if(useBonusGate())return;if(typeof useMirror==='function'&&useMirror())return;
+  {const lk=nearLink();if(lk){useLink(lk);return}}if(useBonusGate())return;if(typeof useMural==='function'&&useMural())return;if(typeof useMirror==='function'&&useMirror())return;
   {const n=nearNpc();if(n){if(n.k==='trader')openTrade();else{if(!G.got.engineFound){G.got.engineFound=1;ach('engine')}bonusFrom='temple';openBonus()}return}}
   if(L.steles)for(const p of L.steles){if(facing(p,1.4)){say(Array.isArray(p.msg)?p.msg[isTouch()?1:0]:p.msg,Array.isArray(p.msg)?7:5);tone(330,.3,'sine',.04);return}}
   if(L.plaques)for(const p of L.plaques){if(Math.hypot(p.x-P.x,p.y-P.y)<1.6){say(p.msg,6);tone(520,.2,'triangle',.04);return}}
@@ -1616,7 +1616,7 @@ function update(dt){
   const here=cell(P.x,P.y),surf=here.water,jump=keys[K.jump]||keys.KeyC||touchJump||padJump,down=keys[K.down]||keys.ControlLeft||padDown;
   P.swim=surf!=null&&P.z<surf-.42;
   if(P.swim&&!P.wasSwim&&P.vz<-1.5)sfx.splash();P.wasSwim=P.swim;
-  const run=keys[K.run]||keys.ShiftRight;let sp=(P.swim?2.6:run?4.4:3.2)*((HEROES[G.hero]||HEROES.s).sp);if(!P.swim&&surf!=null&&P.z<surf)sp*=.65;if(PWR('swift'))sp*=1.15;
+  const run=keys[K.run]||keys.ShiftRight;let sp=(P.swim?2.6:run?4.4:3.2)*((HEROES[G.hero]||HEROES.s).sp);if(!P.swim&&surf!=null&&P.z<surf)sp*=.65;if(PWR('swift'))sp*=1.15;if(P.swim&&PWR('breath'))sp*=1.4;
   if(P.glide)sp=Math.max(sp,4.4);
   const step=P.swim?1.05:P.onGround?.45:.5;
   if(P.onGround&&!P.swim){const mv=Math.min(.5,Math.hypot(P.x-(P.slx??P.x),P.y-(P.sly??P.y)));P.stepD=(P.stepD||0)+mv;if(P.stepD>.62){P.stepD=0;const q=cell(P.x,P.y);stepSnd(q.water!=null&&q.water>P.z?'water':(q.ft===T.sandfloor||L.sky&&q.sky&&LVI===4)?'sand':(q.ft===T.gold)?'metal':'stone')}}P.slx=P.x;P.sly=P.y;
@@ -1659,7 +1659,7 @@ function update(dt){
   P.shake=Math.max(0,(P.shake||0)-dt*.5);const tgt=P.z+EYE+(moving&&SET.bob!==false?Math.sin(P.bob)*.035:0)+(P.shake?(Math.random()-.5)*P.shake*.4:0);P.eyeZ+=(tgt-P.eyeZ)*(P.onGround?Math.min(1,dt*16):1);
   const eyeCell=cell(P.x,P.y);P.under=eyeCell.water!=null&&P.eyeZ<eyeCell.water;
   if(P.under!==P.wasUnder){underwaterAudio(P.under);if(!P.under&&P.air<3)tone(300,.2,'sine',.05,0,600)}P.wasUnder=P.under;
-  if(P.under&&!G.have.mask&&!PWR('breath')){P.air-=dt;if(Math.random()<dt*2)sfx.bubble();if(P.air<0){P.air=0;P.drownT=(P.drownT||0)-dt;if(P.drownT<=0){P.drownT=.6;hurtPlayer(7,'Drowned')}}}
+  if(P.under&&!G.have.mask){P.air-=dt;if(Math.random()<dt*2)sfx.bubble();if(P.air<0){P.air=0;P.drownT=(P.drownT||0)-dt;if(P.drownT<=0){P.drownT=.6;hurtPlayer(7,'Drowned')}}}
   else P.air=Math.min(7,P.air+dt*3);
   // seen map
   for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const cx=(P.x|0)+x,cy=(P.y|0)+y;if(cx>=0&&cy>=0&&cx<L.W&&cy<L.H&&x*x+y*y<30)seen[cy*L.W+cx]=1}
@@ -1698,7 +1698,7 @@ function update(dt){
   else if(L.altar&&Math.hypot(P.x-L.altar.x,P.y-L.altar.y)<1.6)pr='E: touch the altar';
   if(P.under&&!G.have.mask&&P.air<3.5)pr='Out of air! Swim up (C)';
   {const tj=$('tJet');if(tj&&!tj.hidden)tj.hidden=true;const tt=$('tTorch'),te=$('tEgg'),a=!L.dark,b=!(P.eggs>0);if(tt&&tt.hidden!==a)tt.hidden=a;if(te&&te.hidden!==b)te.hidden=b}
-  if(!pr&&L.steles&&L.steles.some(p=>facing(p,1.4)))pr='E: read the carving';if(!pr&&typeof transporterPrompt==='function')pr=transporterPrompt();if(!pr){const lk=nearLink();if(lk)pr=linkPrompt(lk)}if(!pr)pr=bonusPrompt();if(!pr&&typeof mirrorPrompt==='function')pr=mirrorPrompt();if(!pr)pr=knotPrompt()||pylonPrompt()||sealPrompt()||'';const pe=$('prompt');if(pr&&isTouch())pr=pr.replace(/^E: /,'Tap Use: ').replace('Swim up (C)','Swim up (Jump)');if(pr){pe.textContent=pr;pe.hidden=false}else pe.hidden=true;
+  if(!pr&&L.steles&&L.steles.some(p=>facing(p,1.4)))pr='E: read the carving';if(!pr&&typeof muralPrompt==='function')pr=muralPrompt();if(!pr&&typeof transporterPrompt==='function')pr=transporterPrompt();if(!pr){const lk=nearLink();if(lk)pr=linkPrompt(lk)}if(!pr)pr=bonusPrompt();if(!pr&&typeof mirrorPrompt==='function')pr=mirrorPrompt();if(!pr)pr=knotPrompt()||pylonPrompt()||sealPrompt()||'';const pe=$('prompt');if(pr&&isTouch())pr=pr.replace(/^E: /,'Tap Use: ').replace('Swim up (C)','Swim up (Jump)');if(pr){pe.textContent=pr;pe.hidden=false}else pe.hidden=true;
   // altar glow when usable
   if(L.altar&&!(L.needWaves&&!L.wavesDone)&&!(L.needBoss&&ents.some(e=>(e.t==='boss'||e.t==='apep'||e.t==='anubis'||e.t==='sobek'||e.t==='keeper'||e.t==='ammit'||ET[e.t].guardian)&&!e.dead))&&Math.hypot(P.x-L.altar.x,P.y-L.altar.y)<.8)use();
 }
@@ -5172,15 +5172,15 @@ HOOK.level.push(lv=>{try{if(BONUS_OF[lv]==null||G.endless)return;const c=CLASSIC
    The final boss scales to you: few powers make it a desperate fight, the Sun-Born can win in style. */
 const POWERS=[
  {id:'swift', lv:0, name:'Swift Feet',      what:'You run faster.'},
- {id:'breath',lv:1, name:'Breath of Nun',   what:'You can breathe under water.'},
- {id:'eye',   lv:2, name:'Eye of Horus',    what:'You see better in the dark.'},
+ {id:'breath',lv:1, name:'Tide of Nun',     what:'You swim much faster.'},
+ {id:'eye',   lv:2, name:'Sight of Ra',     what:'You see better in the dark.'},
  {id:'skin',  lv:4, name:'Skin of Set',     what:'You take less damage.'},
  {id:'mercy', lv:5, name:'Mercy of Isis',   what:'Your wounds slowly heal when life is low.'},
  {id:'thoth', lv:8, name:'Sight of Thoth',  what:'Hidden walls sparkle when you are near.'},
  {id:'heart', lv:9, name:'Heart of Osiris', what:'Your maximum life rises by 50.'},
  {id:'fist',  lv:16,name:'Sun Fist',        what:'Every weapon hits a quarter harder.'},
  {id:'wrath', lv:17,name:'Wrath of Ra',     what:'Every eighth foe you slay unleashes a burst of sunfire.'},
- {id:'anubis',lv:18,name:'Pass of Anubis',  what:'Once per temple, you rise again when you fall.'},
+ {id:'anubis',lv:18,name:'Shield of Anubis',what:'Once per temple, when your life runs low, nothing can harm you for 4 seconds.'},
  {id:'sobek', lv:19,name:'Jaws of Sobek',   what:'Each foe you slay restores a little life.'},
  {id:'wings', lv:20,name:'Wings of Horus',  what:'Jump again in mid-air.'}];
 const STAGES=['Seeker','Initiate','Acolyte','Adept','Guardian','Champion','Sun-Touched','Radiant','Exalted','Ascendant','Avatar','Light of Ra','The Sun-Born'];
@@ -5242,6 +5242,31 @@ function pwShow(p,done){const n=pwCount(),full=n>=12;let ov=$('pwOv');if(!ov){ov
 {const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);if(PW_NEW){const p=PW_NEW;PW_NEW=null;setTimeout(()=>pwShow(p),400)}return r}}
 /* Sun-Born glow on the HUD */
 HOOK.update.push(()=>{const h=$('hudc');if(!h)return;const on=state==='play'&&PWR_SUN();if(on!==h._sb){h._sb=on;h.style.filter=on?'drop-shadow(0 0 6px #ffb52e)':''}});
+
+/* ================= Studying the tomb paintings =================
+   Every painting on the temple walls can now be studied (E). Each tells you what it shows and why it matters
+   to your quest. Studying paintings builds Wisdom: every third new painting raises your maximum life by 5. */
+const MURAL_LORE=[
+ 'King Siptah is welcomed by the gods into the afterlife. Kings were buried with such scenes so the gods would know them.',
+ 'Queen Nefertari plays senet, the game of passing. Winning it meant a safe journey through the underworld.',
+ 'Weavers spin and weave linen. The finest linen wrapped the bodies of the dead.',
+ 'Donkeys carry the harvest while farmers plough. The Nile flood fed all of Egypt.',
+ 'Priests perform the Opening of the Mouth, so the dead can eat, breathe and speak again.',
+ 'A great cat slays a serpent: Ra himself, killing Apep, the serpent of chaos. Apep is your final enemy.',
+ 'Sennedjem and his wife farm the Fields of Iaru, the paradise waiting for those whose hearts are pure.',
+ 'Foreign chiefs arrive with gifts. Egypt traded with lands far beyond the desert.',
+ 'A carpenter shapes a chair for the tomb. Craftsmen built everything the dead would need.',
+ 'The vizier Rekhmire oversees workers. He kept the order of Ma\'at for the king.',
+ 'A chariot and horse are offered to the dead, so they may ride in the next world.',
+ 'A noble hunts from his chariot. Taming the wild desert kept chaos at bay.'];
+function nearMural(){if(!L||!L.murals||!L.murals.length||!P)return null;let best=null,bd=2.1;
+  for(const m of L.murals){const d=Math.hypot(m.px-P.x,m.py-P.y);if(d<bd&&facing({x:m.px,y:m.py},2.1)){bd=d;best=m}}return best}
+function muralPrompt(){const m=nearMural();if(!m)return null;return (G.studied&&G.studied[m.i])?'E: look at the painting':'E: study the painting'}
+function useMural(){const m=nearMural();if(!m)return false;const md=MURALS[m.i]||{},lore=MURAL_LORE[m.i]||'';G.studied=G.studied||{};
+  const first=!G.studied[m.i];G.studied[m.i]=1;const n=Object.keys(G.studied).length;let extra='';
+  if(first){if(n%3===0){P.maxhp+=5;G.maxhp=(G.maxhp||100)+5;P.hp=Math.min(P.maxhp,P.hp+5);extra=` Wisdom ${n} of ${MURAL_LORE.length}: your maximum life rises by 5.`}else extra=` Wisdom ${n} of ${MURAL_LORE.length}.`;saveG();try{sfx.relic()}catch(_){}}
+  else try{tone(330,.3,'sine',.04)}catch(_){}
+  say(`${md.t||'A tomb painting'}. ${lore}${extra}`,7);return true}
 
 /* ================= Weapon feel, part 2 =================
    The weapon lags a little as you turn, dips when you land, the view kicks up on heavy shots,

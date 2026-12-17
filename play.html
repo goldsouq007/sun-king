@@ -1575,7 +1575,7 @@ function use(){if(state!=='play')return;
   if(typeof useTransporter==='function'&&useTransporter())return;
   {const lk=nearLink();if(lk){useLink(lk);return}}if(useBonusGate())return;if(typeof useMural==='function'&&useMural())return;if(typeof useMirror==='function'&&useMirror())return;
   {const n=nearNpc();if(n){if(n.k==='trader')openTrade();else{if(!G.got.engineFound){G.got.engineFound=1;ach('engine')}bonusFrom='temple';openBonus()}return}}
-  if(L.steles)for(const p of L.steles){if(facing(p,1.4)){say(Array.isArray(p.msg)?p.msg[isTouch()?1:0]:p.msg,Array.isArray(p.msg)?7:5);tone(330,.3,'sine',.04);return}}
+  if(L.steles)for(const p of L.steles){if(facing(p,1.4)){let rv='';if(!p.read&&typeof revealSecret==='function'){p.read=1;rv=revealText(revealSecret(p.x,p.y,false))}say((Array.isArray(p.msg)?p.msg[isTouch()?1:0]:p.msg)+rv,Array.isArray(p.msg)?9:8);tone(330,.3,'sine',.04);return}}
   if(L.plaques)for(const p of L.plaques){if(Math.hypot(p.x-P.x,p.y-P.y)<1.6){say(p.msg,6);tone(520,.2,'triangle',.04);return}}
   if(L.throne&&Math.hypot(L.throne.x-P.x,L.throne.y-P.y)<1.4){if(time-(L.throneT||-99)<30){say('You already feel refreshed',1.5);return}L.throneT=time;P.hp=Math.min(P.maxhp,P.hp+10);noise(.8,600,.08,'lowpass');say('Ahh... a royal relief. +10 health',2.5);return}
   const lv=nearLever();if(lv){lv.on=!lv.on;play('stone',.6,1.6)||sfx.door();tone(180,.15,'square',.05);if(L.lab&&/^sw/.test(lv.id)){openGates(lv.id,true);return}if(lv.on&&lv.id==='hell'){if(!L.hellDone){L.hellDone=true;say('Wicked laughter echoes... the gates of hell open!',2.5);P.shake=.3;sfx.boss();for(const [x,y] of [[16,25.6],[19.5,25.6],[22,25.6]])spawnEnt('jackal',x,y).wave=false}else say('The switch does nothing now',1.4)}
@@ -5245,7 +5245,10 @@ HOOK.update.push(()=>{const h=$('hudc');if(!h)return;const on=state==='play'&&PW
 
 /* ================= Studying the tomb paintings =================
    Every painting on the temple walls can now be studied (E). Each tells you what it shows and why it matters
-   to your quest. Studying paintings builds Wisdom: every third new painting raises your maximum life by 5. */
+   to your quest. Studying paintings builds Wisdom: every third new painting raises your maximum life by 5.
+   Each painting and each stone carving also points the way: it reveals one hidden secret of this temple
+   (a Sun Shard, idol, Life Vessel or secret wall), which glitters gold until you claim it. Study every painting
+   in a temple and all its remaining secrets are revealed. */
 const MURAL_LORE=[
  'King Siptah is welcomed by the gods into the afterlife. Kings were buried with such scenes so the gods would know them.',
  'Queen Nefertari plays senet, the game of passing. Winning it meant a safe journey through the underworld.',
@@ -5262,11 +5265,24 @@ const MURAL_LORE=[
 function nearMural(){if(!L||!L.murals||!L.murals.length||!P)return null;let best=null,bd=2.1;
   for(const m of L.murals){const d=Math.hypot(m.px-P.x,m.py-P.y);if(d<bd&&facing({x:m.px,y:m.py},2.1)){bd=d;best=m}}return best}
 function muralPrompt(){const m=nearMural();if(!m)return null;return (G.studied&&G.studied[m.i])?'E: look at the painting':'E: study the painting'}
+function secretList(){const out=[];for(const it of items){if(it.k==='shard'||it.k==='idol'||it.k==='vessel')out.push({x:it.x,y:it.y,it,kind:it.k==='shard'?'a Sun Shard':it.k==='idol'?'a golden idol':'a Life Vessel'})}
+  for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const q=L.cells[y*L.W+x],d=q&&q.door;if(d&&(d.kind==='push'||d.kind==='crack')&&!d.open&&!d.opening)out.push({x:x+.5,y:y+.5,door:d,kind:d.kind==='crack'?'a cracked wall':'a secret sliding wall'})}return out}
+function secretGone(s){return s.it?!items.includes(s.it):(s.door.open||s.door.opening)}
+function revealSecret(fx,fy,all){L.revealed=L.revealed||[];const have=new Set(L.revealed.map(r=>r.it||r.door));const left=secretList().filter(s=>!have.has(s.it||s.door));
+  if(!left.length)return null;if(all){L.revealed.push(...left);return left}
+  left.sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy));L.revealed.push(left[0]);return [left[0]]}
+function revealText(r){if(!r||!r.length)return ' Every secret here is already known to you.';if(r.length>1)return ` Every remaining secret of this temple now glitters gold (${r.length}).`;
+  const a=typeof areaAt==='function'?areaAt(r[0].x,r[0].y):'';return ` It shows where ${r[0].kind} lies${a?' in '+(/^the /i.test(a)?a:'the '+a):''}: look for the golden glitter.`}
+{let st=0;HOOK.update.push(dt=>{if(typeof state==='undefined'||state!=='play'||!L||!L.revealed||!L.revealed.length)return;st-=dt;if(st>0)return;st=.35;
+  L.revealed=L.revealed.filter(r=>!secretGone(r));for(const r of L.revealed){const d=Math.hypot(r.x-P.x,r.y-P.y);if(d>22)continue;const q=cell(r.x,r.y);
+    for(let i=0;i<2;i++)spark(r.x+(Math.random()-.5)*.7,r.y+(Math.random()-.5)*.7,(q.f||0)+.3+Math.random()*1.3,.55)}})}
+HOOK.level.push(()=>{if(L)L.revealed=[]});
 function useMural(){const m=nearMural();if(!m)return false;const md=MURALS[m.i]||{},lore=MURAL_LORE[m.i]||'';G.studied=G.studied||{};
   const first=!G.studied[m.i];G.studied[m.i]=1;const n=Object.keys(G.studied).length;let extra='';
   if(first){if(n%3===0){P.maxhp+=5;G.maxhp=(G.maxhp||100)+5;P.hp=Math.min(P.maxhp,P.hp+5);extra=` Wisdom ${n} of ${MURAL_LORE.length}: your maximum life rises by 5.`}else extra=` Wisdom ${n} of ${MURAL_LORE.length}.`;saveG();try{sfx.relic()}catch(_){}}
   else try{tone(330,.3,'sine',.04)}catch(_){}
-  say(`${md.t||'A tomb painting'}. ${lore}${extra}`,7);return true}
+  let rv='';if(first){const here=(L.murals||[]).every(q=>G.studied[q.i]);const r=revealSecret(m.px,m.py,here);rv=here&&r&&r.length>1?' You have studied every painting in this temple.'+revealText(r):revealText(r)}
+  say(`${md.t||'A tomb painting'}. ${lore}${extra}${rv}`,9);return true}
 
 /* ================= Real Egyptian objects for the pick-ups =================
    Key artefacts and treasures now show photographs of real ancient Egyptian objects from The Metropolitan Museum

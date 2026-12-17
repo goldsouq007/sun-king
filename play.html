@@ -5949,6 +5949,69 @@ RELICFROM.feather='given when you clear the Hall of Osiris (temple 9)';
 // the explainer on the map says temples open one at a time
 {const _si=sunIntro;sunIntro=function(){_si();const d=$('sunIntro');if(d){const t=d.querySelector('.tip');if(t)t.innerHTML='Temples open <b>one at a time</b>, following the sun. Clear one and the next opens. Start with <b>1. Gate of Dawn</b>.'}}}
 
+/* ===== "To find" checklist: a small button in the corner; tap it (or press L) to see what this temple holds and what you have found ===== */
+(function(){
+let SNAP=null;
+const KEYN={bkey:'Blue scarab key',gkey:'Gold scarab key'};
+HOOK.level.push(lv=>{try{const n=k=>items.filter(i=>i.k===k).length;SNAP={lv,bkey:n('bkey'),gkey:n('gkey'),idol:n('idol'),cart:n('cartouche'),vessel:n('vessel'),relic:(typeof RELICHERE!=='undefined'&&RELICHERE[lv]&&!(G.have&&G.have[RELICHERE[lv]]))?RELICHERE[lv]:null};draw()}catch(e){}});
+function rows(){if(!L||!SNAP||SNAP.lv!==LVI||G.endless)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
+  const bonus=typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null;
+  for(const k of ['bkey','gkey'])if(SNAP[k])R.push([KEYN[k],P.keys&&P.keys[k==='bkey'?'blue':'gold']?1:0,1]);
+  R.push([bonus?'Defeat the guardian':'Reach the altar',g.done&&g.done[LVI]&&!bonus?1:0,1,1]);
+  const sh=(typeof SHARDS!=='undefined'&&SHARDS[LVI])||[];if(sh.length)R.push(['Sun Shards',sh.filter(k=>g.got&&g.got[k]).length,sh.length]);
+  if(SNAP.idol)R.push(['Golden idol',SNAP.idol-n('idol'),SNAP.idol]);
+  if(SNAP.vessel)R.push(['Life Vessel',SNAP.vessel-n('vessel'),SNAP.vessel]);
+  if(SNAP.relic)R.push(['Relic: '+(RELICLONG[SNAP.relic]||SNAP.relic),g.have&&g.have[SNAP.relic]?1:0,1]);
+  if(typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null){const b=CLASSIC[BONUS_OF[LVI]];R.push([`Cartouche (bonus: ${b.name})`,SNAP.cart?SNAP.cart-n('cartouche'):1,1])}
+  const mur=(L.murals||[]);if(mur.length)R.push(['Paintings studied',mur.filter(m=>g.studied&&g.studied[m.i]).length,mur.length]);
+  if(L.npc&&L.npc.some(x=>x.k==='engine'))R.push(['Engine shed (free ticket)',g.shedTix&&g.shedTix[LVI]?1:0,1]);
+  return R}
+const st=document.createElement('style');st.textContent=`
+#tfBtn{position:absolute;left:1.2%;top:24%;z-index:25;font:600 13px system-ui;color:#f0d49a;background:#140e07d9;border:1px solid #8a6a34;border-radius:16px;padding:6px 12px;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px #0008}
+#tfBtn:hover{border-color:#e0b860}
+#tfBtn.flash{animation:tfFl 1.2s}
+@keyframes tfFl{30%{background:#5a4210;color:#fff}}
+#tfBox{position:absolute;left:1.2%;top:calc(24% + 36px);z-index:25;min-width:230px;max-width:min(340px,80%);background:#140e07ee;border:1px solid #8a6a34;border-radius:10px;padding:10px 12px;color:#f0e2c0;font:14px/1.5 system-ui;box-shadow:0 6px 20px #000a;pointer-events:auto}
+#tfBox h5{margin:0 0 4px;font:600 15px Georgia,serif;color:#ffd860}
+#tfBox .r{display:flex;justify-content:space-between;gap:12px}
+#tfBox .r.ok{color:#9fe08f}
+#tfBox .r .c{font-weight:600;white-space:nowrap}
+#tfBox small{display:block;margin-top:6px;color:#b8a27a;font-size:12px}`;document.head.appendChild(st);
+let btn=null,box=null,open=false,lastLeft=-1;
+function mk(){if(btn)return;const host=glc.parentNode;btn=document.createElement('button');btn.id='tfBtn';btn.type='button';box=document.createElement('div');box.id='tfBox';box.hidden=true;host.appendChild(btn);host.appendChild(box);
+  const stop=e=>{e.stopPropagation()};['pointerdown','mousedown','touchstart','mouseup','pointerup'].forEach(ev=>{btn.addEventListener(ev,stop);box.addEventListener(ev,stop)});
+  btn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();toggle()});box.addEventListener('click',e=>{e.stopPropagation();toggle(false)})}
+function toggle(v){open=v==null?!open:v;draw()}
+function draw(){try{mk();const R=rows(),show=R&&state==='play'&&L&&!(typeof SET!=='undefined'&&SET.checklist===false);btn.hidden=!show;if(!show){box.hidden=true;return}
+  const left=R.filter(r=>r[1]<r[2]).length;btn.textContent=left?`☰ To find · ${left} left`:'☰ All found ✓';if(lastLeft>=0&&left<lastLeft){btn.classList.remove('flash');void btn.offsetWidth;btn.classList.add('flash')}lastLeft=left;
+  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+R.map(([t,a,b])=>`<div class="r${a>=b?' ok':''}"><span>${a>=b?'✓':'○'} ${t}</span><span class="c">${b>1?a+'/'+b:''}</span></div>`).join('')+`<small>${coarse?'Tap to close':'Press L or click to close'}</small>`}}catch(e){}}
+addEventListener('keydown',e=>{if(e.code==='KeyL'&&state==='play'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){toggle()}},true);
+setInterval(draw,700);
+})();
+/* ===== the level map (M, or the Map button): north at the top, a compass, and marks for what you have seen but not taken ===== */
+(function(){
+const MARK={idol:['#ffd24a','I'],vessel:['#ff6a6a','♥'],cartouche:['#ffe080','C'],bkey:['#4f8fff','K'],gkey:['#ffd24a','K'],sandals:['#9fe08f','R'],mask:['#9fe08f','R'],feather:['#9fe08f','R']};
+const _dm=drawMap;drawMap=function(){_dm();try{const g=hx,s=Math.min((HW-40)/L.W,(HH-80)/L.H),ox=(HW-L.W*s)/2,oy=50,seenAt=(x,y)=>seen[(y|0)*L.W+(x|0)]||(G.have&&G.have.tablet);
+  g.textAlign='center';g.textBaseline='middle';
+  for(const it of items){const m=MARK[it.k];if(!m||!seenAt(it.x,it.y))continue;const x=ox+it.x*s,y=oy+it.y*s;g.fillStyle='#000a';g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.fillStyle=m[0];g.font='bold 9px system-ui';g.fillText(m[1],x,y+.5)}
+  for(const n of (L.npc||[]))if(n.k==='engine'&&seenAt(n.x,n.y)){const x=ox+n.x*s,y=oy+n.y*s;g.fillStyle='#000a';g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.fillStyle='#e0c090';g.font='bold 9px system-ui';g.fillText('🚂',x,y+.5)}
+  for(const m of (L.murals||[]))if(!(G.studied&&G.studied[m.i])&&seenAt(m.px??m.x,m.py??m.y)){const x=ox+(m.px??m.x)*s,y=oy+(m.py??m.y)*s;g.strokeStyle='#d8b0ff';g.lineWidth=1.5;g.strokeRect(x-3,y-3,6,6)}
+  // compass rose: north is the top of the map
+  const cx=HW-46,cy=HH-70,r=22;g.fillStyle='#0009';g.beginPath();g.arc(cx,cy,r+10,0,7);g.fill();g.strokeStyle='#8a6a34';g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,r+10,0,7);g.stroke();
+  g.fillStyle='#e2b54a';g.beginPath();g.moveTo(cx,cy-r);g.lineTo(cx+5,cy);g.lineTo(cx-5,cy);g.fill();g.fillStyle='#6a5634';g.beginPath();g.moveTo(cx,cy+r);g.lineTo(cx+5,cy);g.lineTo(cx-5,cy);g.fill();
+  g.font='bold 12px system-ui';for(const [t,dx,dy,c] of [['N',0,-1,'#ffd860'],['S',0,1,'#c9b48a'],['E',1,0,'#c9b48a'],['W',-1,0,'#c9b48a']]){g.fillStyle=c;g.fillText(t,cx+dx*(r+3)+(dx?dx*1:0),cy+dy*(r+3))}
+  // which way you face
+  const deg=((P.a*180/Math.PI)%360+360)%360,dirs=['E','SE','S','SW','W','NW','N','NE'],face=dirs[Math.round(deg/45)%8];
+  g.textAlign='left';g.font='12px system-ui';g.fillStyle='#e8d6a8';g.fillText('Facing '+face,14,HH-34);
+  g.fillStyle='#a8957a';g.font='11px system-ui';g.fillText('I idol · ♥ life vessel · C cartouche · K key · R relic · 🚂 engine shed · □ painting to study',14,HH-52);
+  g.textAlign='start';g.textBaseline='alphabetic'}catch(e){}};
+// a Map button beside the To-find button, for phones and for clicking
+const st=document.createElement('style');st.textContent='#mapBtn2{position:absolute;top:24%;z-index:25;font:600 13px system-ui;color:#f0d49a;background:#140e07d9;border:1px solid #8a6a34;border-radius:16px;padding:6px 12px;cursor:pointer;box-shadow:0 2px 8px #0008}';document.head.appendChild(st);
+let mb=null;function place(){const t=$('tfBtn');if(!mb){mb=document.createElement('button');mb.id='mapBtn2';mb.type='button';mb.textContent='🗺 Map';glc.parentNode.appendChild(mb);['pointerdown','mousedown','touchstart','mouseup','pointerup'].forEach(ev=>mb.addEventListener(ev,e=>e.stopPropagation()));mb.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();showMap=!showMap;hudDirty=true})}
+  mb.hidden=!t||t.hidden;if(t&&!t.hidden)mb.style.left=`calc(1.2% + ${t.offsetWidth+8}px)`}
+setInterval(place,700);
+})();
+
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing
    lines across the temple's grid of walls and pillars (four slightly different start points per torch,

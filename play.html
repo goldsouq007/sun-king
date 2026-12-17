@@ -2456,7 +2456,7 @@ function drawSlots(){const r=$('slotRow');if(r)r.innerHTML='<span style="align-s
 $('slotRow').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(!b)return;SLOT=+b.dataset.slot;try{localStorage.setItem('tomb3d.slot',String(SLOT))}catch(_){}delete $('start').dataset.ok;$('start').textContent='New game';drawSlots()});
 
 function showStarts(i){const pts=[{name:'Temple entrance',x:L.start.x,y:L.start.y,a:L.start.a||0}];
-  for(const g of (L.gates||[]))pts.push({...g,name:g.name+(g.need&&!G.have[g.need]?' (you still need the '+({feather:'Feather',sandals:'Sandals',mask:'Mask'}[g.need]||g.need)+')':'')});
+  for(const g of (L.gates||[]))pts.push({...g,name:g.name+(g.need&&!G.have[g.need]?' (you still need the '+(RELICN[g.need]||g.need)+')':'')});
   (L.shrines||[]).forEach((s,k)=>{if(Math.hypot(s.x-L.start.x,s.y-L.start.y)>3)pts.push({name:'Shrine: '+(areaAt(s.x,s.y)||('shrine '+(k+1))),x:s.x,y:s.y+.6,a:P.a})});
   if(pts.length<2)return false;state='start';show('startS');$('stT').textContent=LNAMES[i];
   $('stList').innerHTML=pts.map((p,k)=>`<button class="go ${k?'alt':''}" data-k="${k}">${p.name}</button>`).join('');
@@ -2600,7 +2600,7 @@ $('brGo').addEventListener('click',closeBrief);
 addEventListener('keydown',e=>{if(state==='brief'&&(e.code==='Enter'||e.code==='Space'||e.code==='KeyE'||e.code==='Escape')){e.preventDefault();closeBrief()}});
 function objectiveList(){if(!L||G.endless||(LVI>5&&LVI!==8&&LVI!==9))return[];const out=[],ck=(ok,txt)=>out.push([ok,txt]);
   const hasBlue=L.cells.some(q=>q.door&&q.door.kind==='blue');if(hasBlue)ck(!!P.keys.blue,'Blue key');
-  const relic={0:['sandals','Sandals'],1:['mask','Mask (from the Serpent Queen)'],3:['feather','Feather']}[LVI];if(relic)ck(!!G.have[relic[0]],relic[1]);
+  const relic={0:['sandals','Sandals of the Hare'],1:['mask','Breath Mask (beat the Serpent Queen)'],3:['feather',"Feather of Ma'at"]}[LVI];if(relic)ck(!!G.have[relic[0]],relic[1]);
   if(LVI===4)ck(!!G.jet,'Jetpack');
   if(L.needWaves)ck(!!L.wavesDone,'Win the 3 arena waves');
   if(L.needBoss){const b=ents.find(e=>(e.t==='boss'||e.t==='anubis'||e.t==='sobek'));ck(!b||!!b.dead,'Defeat '+(b?ET[b.t].boss.split(',')[0]:'the guardian'))}
@@ -5919,8 +5919,8 @@ function sunIntro(){if(window.__t||!G||G.sunIntro)return;G.sunIntro=1;try{saveG(
 /* ===== say where each relic is, so nobody searches a temple for something that is not in it =====
    Side passages that need a relic are optional: you can finish a temple without them and come back later. */
 const RELICFROM={sandals:'hidden in the Gate of Dawn',mask:'dropped by the Serpent Queen in the Sunken Cistern',feather:'kept in the Sanctum of Ra'};
-const RELICHERE={0:'sandals',1:'mask',3:'feather'};
-const RELICLONG={sandals:'Sandals of the Hare (jump higher)',mask:'Breath Mask (breathe under water)',feather:'Feather of Ma\'at (cross great gaps)'};
+const RELICHERE={0:'sandals',1:'mask',3:'feather',8:'tablet',9:'ankh'};
+const RELICLONG={tablet:'Tablet of Thoth (full maps, secret walls glow)',ankh:'Ankh of Osiris (brings you back once per temple)',sandals:'Sandals of the Hare (jump higher)',mask:'Breath Mask (breathe under water)',feather:'Feather of Ma\'at (cross great gaps)'};
 function relicSide(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
   for(const l of LINKS){if(!l.need||(l.a!==lv&&l.b!==lv))continue;const to=l.a===lv?l.b:l.a;if(have(l.need))out.push(`to ${LNAMES[to]}: open (you have the ${RELICN[l.need]})`);
     else out.push(`to ${LNAMES[to]}: needs the ${RELICN[l.need]}, ${RELICFROM[l.need]}${RELICHERE[lv]===l.need?' (in this temple)':''}`)}
@@ -5928,6 +5928,13 @@ function relicSide(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
 {const _oi=objInfo;objInfo=function(...a){const o=_oi(...a);if(!o)return o;try{o.side=relicSide(LVI);const r=RELICHERE[LVI];if(r&&!(G.have&&G.have[r]))o.hid=(o.hid?o.hid+' · ':'')+'the relic '+RELICLONG[r]}catch(e){}return o}}
 {const _ul=useLink;useLink=function(k){if(k&&k.need&&!G.have[k.need]){say(`${k.why} The ${RELICN[k.need]} is ${RELICFROM[k.need]}. This passage is optional: carry on and come back later.`,6);try{tone(110,.3,'sawtooth',.04)}catch(e){}return}return _ul(k)}}
 {const _lp=linkPrompt;linkPrompt=function(k){if(k&&k.need&&!G.have[k.need])return `E: passage to the ${LNAMES[k.to]} (needs the ${RELICN[k.need]})`;return _lp(k)}}
+
+// one name for each relic, used everywhere
+Object.assign(RELICN,{sandals:'Sandals of the Hare',mask:'Breath Mask',feather:"Feather of Ma'at",tablet:'Tablet of Thoth',ankh:'Ankh of Osiris'});
+try{ITEMS.feather.msg="Feather of Ma'at: hold jump in the air to glide";ITEMS.sandals.msg='Sandals of the Hare: you jump much higher'}catch(e){}
+// where in this temple the relic is: the room it lies in, or who carries it
+function relicSpot(k){try{const it=items.find(i=>i.k===k);if(it){const a=areaAt(it.x,it.y);if(a)return 'in the '+a;const ns=it.y<L.H/3?'north':it.y>L.H*2/3?'south':'',ew=it.x<L.W/3?'west':it.x>L.W*2/3?'east':'';return (ns||ew)?`in the ${ns}${ns&&ew?'-':''}${ew} part`:'in the middle of the temple'}
+  if(k==='mask')return 'beat the Serpent Queen';return ''}catch(e){return ''}}
 
 /* ===== linear unlocking, as in Exhumed: temples open one at a time along the sun's path =====
    Cleared temples stay open to revisit. The next temple on the path is open. The rest are locked until you get there.
@@ -5962,7 +5969,7 @@ function tfRows(){if(!L||!SNAP)return null;const g=G||{},n=k=>items.filter(i=>i.
   const sh=(typeof SHARDS!=='undefined'&&SHARDS[LVI])||[];if(sh.length)R.push(['Sun Shards',sh.filter(k=>g.got&&g.got[k]).length,sh.length]);
   if(SNAP.idol)R.push(['Golden idol',SNAP.idol-n('idol'),SNAP.idol]);
   if(SNAP.vessel)R.push(['Life Vessel',SNAP.vessel-n('vessel'),SNAP.vessel]);
-  if(SNAP.relic)R.push([(RELICN[SNAP.relic]||SNAP.relic)+' (relic)',g.have&&g.have[SNAP.relic]?1:0,1]);
+  if(SNAP.relic){const sp=typeof relicSpot==='function'?relicSpot(SNAP.relic):'';R.push([`${RELICN[SNAP.relic]||SNAP.relic} (relic)${sp?' · '+sp:''}`,g.have&&g.have[SNAP.relic]?1:0,1])}
   if(typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null){const b=CLASSIC[BONUS_OF[LVI]];R.push([`Cartouche (bonus: ${b.name})`,SNAP.cart?SNAP.cart-n('cartouche'):1,1])}
   const mur=(L.murals||[]);if(mur.length)R.push(['Paintings studied',mur.filter(m=>g.studied&&g.studied[m.i]).length,mur.length]);
   if(L.npc&&L.npc.some(x=>x.k==='engine'))R.push(['Engine shed (free ticket)',g.shedTix&&g.shedTix[LVI]?1:0,1]);

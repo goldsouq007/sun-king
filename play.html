@@ -3845,7 +3845,7 @@ function arriveVista(i){const p=VPOS[i];if(!p||!(VMAP.complete&&VMAP.naturalWidt
 let ARRT=null;
 // the painted view of the temple, with its name, story line and goal; one click or any key goes straight in
 function showArrival(i){const r=arriveVista(i);if(!r)return;const host=glc.parentNode;let a=$('arrive');if(a)a.remove();a=document.createElement('div');a.id='arrive';const b=BRIEF[i]||{};
-  a.innerHTML=`<canvas></canvas><div class="at"><h2>${LNAMES[i]}</h2><div class="ag"></div><button class="objBtn" type="button">Objectives</button><small>Tap the picture to enter · or press O for objectives</small></div>`;{const ag=a.querySelector('.ag'),o=typeof objInfo==='function'?objInfo():null,esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));ag.hidden=true;if(o)ag.innerHTML=`<div><b>Your goal</b> ${esc(o.goal)}</div>${o.win?`<div><b>Your reward</b> ${esc(o.win)}</div>`:''}${o.hid?`<div><b>Hidden here</b> ${esc(o.hid)}</div>`:''}${o.side?`<div><b>Side passages</b> ${esc(o.side)}</div>`:''}`;else ag.textContent=b.goal?'Your goal: '+b.goal:'';}host.appendChild(a);
+  a.innerHTML=`<canvas></canvas><div class="at"><h2>${LNAMES[i]}</h2><div class="ag"></div><button class="objBtn" type="button">Objectives</button><small>Tap the picture to enter · or press O for objectives</small></div>`;{const ag=a.querySelector('.ag'),o=typeof objInfo==='function'?objInfo():null,esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));ag.hidden=true;if(o)ag.innerHTML=objHTML(o);else ag.textContent=b.goal?'Your goal: '+b.goal:'';}host.appendChild(a);
   const c=a.querySelector('canvas'),g=c.getContext('2d'),t0=performance.now(),dur=3200;if(state==='play')state='arrive';
   const go=()=>{if(!a.isConnected||a.classList.contains('out'))return;a.classList.add('out');cancelAnimationFrame(ARRT);setTimeout(()=>a.remove(),650);window.removeEventListener('keydown',key,true);
     if(state==='brief')closeBrief();else if(state==='arrive')state='play'};
@@ -5331,7 +5331,7 @@ function showObjective(dur){const o=objInfo();if(!o)return;let c=$('objCard');
     st.textContent='#objCard{position:absolute;left:2.5%;top:15%;max-width:min(460px,60%);z-index:7;pointer-events:none;background:linear-gradient(180deg,#2a1a08ee,#140c04ee);border:1px solid #c8902c;border-left:5px solid #ffd56a;border-radius:10px;padding:14px 16px;color:#f3e2bd;font:15px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px #000a;transition:opacity .6s}'
      +'#objCard h4{margin:0 0 6px;font-size:13px;letter-spacing:.16em;color:#d8a64a;text-transform:uppercase}#objCard .t{font-size:22px;font-weight:800;color:#ffd56a;margin-bottom:6px}'
      +'#objCard .r{margin:6px 0}#objCard .r b{color:#ffd56a;display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase}#objCard .k{margin-top:8px;font-size:12px;opacity:.7}';document.head.appendChild(st)}
-  c.innerHTML=`<h4>Objective</h4><div class="t">${o.t}</div><div class="r"><b>Your goal</b>${o.goal}</div>${o.win?`<div class="r"><b>Your reward</b>${o.win}</div>`:''}${o.hid?`<div class="r"><b>Hidden here</b>${o.hid}</div>`:''}${o.side?`<div class="r"><b>Side passages</b>${o.side}</div>`:''}<div class="k">${matchMedia("(pointer:coarse)").matches?"Tap Goal to show or hide this":"Press O to show or hide this"}</div>`;
+  c.innerHTML=`<h4>Objective</h4><div class="t">${o.t}</div>${objHTML(o)}<div class="k">${matchMedia("(pointer:coarse)").matches?"Tap Goal to show or hide this":"Press O to show or hide this"}</div>`;
   c.style.opacity=1;c.hidden=false;clearTimeout(c._t);c._t=setTimeout(()=>{c.style.opacity=0;setTimeout(()=>{if(c.style.opacity==='0')c.hidden=true},700)},(dur||12)*1000)}
 HOOK.level.push(()=>{const c=$('objCard');if(c)c.hidden=true});
 /* the goal is shown once, on the valley's arrival picture; in the temple it appears only when you press O */
@@ -5952,16 +5952,17 @@ RELICFROM.feather='given when you clear the Hall of Osiris (temple 9)';
 /* ===== "To find" checklist: a small button in the corner; tap it (or press L) to see what this temple holds and what you have found ===== */
 (function(){
 let SNAP=null;
-const KEYN={bkey:'Blue scarab key',gkey:'Gold scarab key'};
+window.tfRowsRef=()=>{try{return tfRows()}catch(e){return null}};const KEYN={bkey:'Blue scarab key',gkey:'Gold scarab key'};
 HOOK.level.push(lv=>{try{const n=k=>items.filter(i=>i.k===k).length;SNAP={lv,bkey:n('bkey'),gkey:n('gkey'),idol:n('idol'),cart:n('cartouche'),vessel:n('vessel'),relic:(typeof RELICHERE!=='undefined'&&RELICHERE[lv]&&!(G.have&&G.have[RELICHERE[lv]]))?RELICHERE[lv]:null};draw()}catch(e){}});
-function rows(){if(!L||!SNAP||SNAP.lv!==LVI||G.endless)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
+function rows(){if(!L||!SNAP||SNAP.lv!==LVI||G.endless)return null;return tfRows()}
+function tfRows(){if(!L||!SNAP)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
   const bonus=typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null;
   for(const k of ['bkey','gkey'])if(SNAP[k])R.push([KEYN[k],P.keys&&P.keys[k==='bkey'?'blue':'gold']?1:0,1]);
   R.push([bonus?'Defeat the guardian':'Reach the altar',g.done&&g.done[LVI]&&!bonus?1:0,1,1]);
   const sh=(typeof SHARDS!=='undefined'&&SHARDS[LVI])||[];if(sh.length)R.push(['Sun Shards',sh.filter(k=>g.got&&g.got[k]).length,sh.length]);
   if(SNAP.idol)R.push(['Golden idol',SNAP.idol-n('idol'),SNAP.idol]);
   if(SNAP.vessel)R.push(['Life Vessel',SNAP.vessel-n('vessel'),SNAP.vessel]);
-  if(SNAP.relic)R.push(['Relic: '+(RELICLONG[SNAP.relic]||SNAP.relic),g.have&&g.have[SNAP.relic]?1:0,1]);
+  if(SNAP.relic)R.push([(RELICN[SNAP.relic]||SNAP.relic)+' (relic)',g.have&&g.have[SNAP.relic]?1:0,1]);
   if(typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null){const b=CLASSIC[BONUS_OF[LVI]];R.push([`Cartouche (bonus: ${b.name})`,SNAP.cart?SNAP.cart-n('cartouche'):1,1])}
   const mur=(L.murals||[]);if(mur.length)R.push(['Paintings studied',mur.filter(m=>g.studied&&g.studied[m.i]).length,mur.length]);
   if(L.npc&&L.npc.some(x=>x.k==='engine'))R.push(['Engine shed (free ticket)',g.shedTix&&g.shedTix[LVI]?1:0,1]);
@@ -6011,6 +6012,40 @@ let mb=null;function place(){const t=$('tfBtn');if(!mb){mb=document.createElemen
   mb.hidden=!t||t.hidden;if(t&&!t.hidden)mb.style.left=`calc(1.2% + ${t.offsetWidth+8}px)`}
 setInterval(place,700);
 })();
+
+/* ===== the objectives panel as a tidy checklist: goal, reward, what to find (ticked as you go), optional side passages ===== */
+const RELICWHERE={sandals:'Gate of Dawn',mask:'Serpent Queen, Sunken Cistern',feather:'reward for clearing the Hall of Osiris'};
+function sideRows(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
+  for(const l of LINKS){if(!l.need||(l.a!==lv&&l.b!==lv))continue;const to=l.a===lv?l.b:l.a,later=typeof sunLocked==='function'&&sunLocked(to);
+    if(have(l.need))out.push([1,`${LNAMES[to]}`,later?'open later on the sun\'s path':'open']);
+    else out.push([0,`${LNAMES[to]}`,`needs the ${RELICN[l.need]}: ${RELICHERE[lv]===l.need?'it is in this temple':RELICWHERE[l.need]}`])}
+  return out}
+function objHTML(o){const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));let h='';
+  h+=`<div class="og"><b>Goal</b><span>${esc(o.goal)}</span></div>`;if(o.win)h+=`<div class="og"><b>Reward</b><span>${esc(o.win)}</span></div>`;
+  const R=window.tfRowsRef&&tfRowsRef();if(R&&R.length){h+=`<div class="ot">To find</div><div class="ol">`+R.map(([t,a,b])=>`<div class="${a>=b?'ok':''}"><span>${a>=b?'✓':'○'}</span>${esc(t)}${b>1?` <i>${a}/${b}</i>`:''}</div>`).join('')+'</div>'}
+  const S=[];if(S.length)h+=`<div class="ot">Side passages <i>optional, come back later</i></div><div class="os">`+S.map(([ok,to,why])=>`<div class="${ok?'ok':''}"><span>${ok?'→':'🔒'}</span><b>${esc(to)}</b> <em>${esc(why)}</em></div>`).join('')+'</div>';
+  return h}
+(()=>{const st=document.createElement('style');st.textContent=`
+.ag .og,#objCard .og{display:flex;gap:10px;align-items:baseline;margin:2px 0}
+.ag .og b,#objCard .og b{flex:none;width:5.2em;font:700 11px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#e8c070}
+.ag .ot,#objCard .ot{margin:8px 0 3px;padding-top:6px;border-top:1px solid #6a563455;font:700 11px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#e8c070}
+.ag .ot i,#objCard .ot i{text-transform:none;letter-spacing:0;font-weight:400;color:#b8a27a;margin-left:6px}
+.ag .ol,#objCard .ol{display:grid;grid-template-columns:1fr 1fr;gap:1px 18px}
+.ag .ol div,.ag .os div,#objCard .ol div,#objCard .os div{display:flex;gap:6px;align-items:baseline}
+.ag .ol div.ok,#objCard .ol div.ok{color:#9fe08f}
+.ag .ol span,.ag .os span,#objCard .ol span,#objCard .os span{flex:none;width:1.1em;text-align:center}
+.ag .ol i,#objCard .ol i{font-style:normal;color:#e8c070;margin-left:auto;padding-left:6px}
+.ag .os em,#objCard .os em{font-style:normal;color:#c9b48a;font-size:.92em}
+.ag .os div.ok b,#objCard .os div.ok b{color:#9fe08f}
+.ag .ol,#objCard .ol{display:grid!important;font-size:14px;line-height:1.45}
+.ag .ol>div,.ag .os>div,#objCard .ol>div,#objCard .os>div{display:flex!important;margin:0!important}
+.ag .og{display:flex!important}.ag .og b{display:inline-block!important;margin:0!important}
+.ag .os,#objCard .os{font-size:14px;line-height:1.45}
+.ag .os b,#objCard .os b{display:inline!important;font:600 14px system-ui!important;text-transform:none!important;letter-spacing:0!important;color:#f0e2c0!important;margin:0!important}
+.ag .os div.ok b,#objCard .os div.ok b{color:#9fe08f!important}
+.ag .os em{margin-left:6px}
+.ag .og span{font-size:15px}
+@media (max-width:560px){.ag .ol,#objCard .ol{grid-template-columns:1fr}}`;document.head.appendChild(st)})();
 
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing

@@ -5939,7 +5939,11 @@ function relicSpot(k){try{const it=items.find(i=>i.k===k);if(it){const a=areaAt(
 
 // a relic the main route needs: in the Gate of Dawn the way to the altar climbs the Great Hall ledge, which takes the Sandals
 const RELICREQ={0:'sandals'};
-try{BRIEF[0].goal='Find the blue key, open the blue door in the Great Hall and take the Sandals of the Hare, jump up the high ledge, then reach the altar.'}catch(e){}
+// hints: light by default (short goal, unseen things shown as ?), full on request
+let HINTFULL=false;try{HINTFULL=localStorage.getItem('tomb3d.hints')==='full'}catch(e){}
+function setHints(full){HINTFULL=!!full;try{localStorage.setItem('tomb3d.hints',full?'full':'light')}catch(e){}}
+const GOALFULL={0:'Find the blue key, open the blue door in the Great Hall and take the Sandals of the Hare, jump up the high ledge, then reach the altar.'};
+{const _oi2=objInfo;objInfo=function(...a){const o=_oi2(...a);if(o&&HINTFULL&&GOALFULL[LVI])o.goal=GOALFULL[LVI];return o}}
 
 /* ===== linear unlocking, as in Exhumed: temples open one at a time along the sun's path =====
    Cleared temples stay open to revisit. The next temple on the path is open. The rest are locked until you get there.
@@ -5997,7 +6001,7 @@ function mk(){if(btn)return;const host=glc.parentNode;btn=document.createElement
 function toggle(v){open=v==null?!open:v;draw()}
 function draw(){try{mk();const R=rows(),show=R&&state==='play'&&L&&!(typeof SET!=='undefined'&&SET.checklist===false);btn.hidden=!show;if(!show){box.hidden=true;return}
   const left=R.filter(r=>r[1]<r[2]).length;btn.textContent=left?`☰ This temple · ${left} left`:'☰ All done ✓';if(lastLeft>=0&&left<lastLeft){btn.classList.remove('flash');void btn.offsetWidth;btn.classList.add('flash')}lastLeft=left;
-  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null,1)+`<small>${coarse?'Tap to close':'Press L or click to close'}</small>`}}catch(e){}}
+  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null,1)+`<small>${coarse?'Tap to close':'L or click to close'} · <a href="#" id="tfHint" style="color:#e8c070">Hints: ${HINTFULL?'full':'light'}</a></small>`;{const h=document.getElementById('tfHint');if(h)h.onclick=e=>{e.preventDefault();e.stopPropagation();setHints(!HINTFULL);draw()}}}}catch(e){}}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&state==='play'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){toggle()}},true);
 setInterval(draw,700);
 })();
@@ -6035,9 +6039,12 @@ const TFSVG={
  engine:'<svg viewBox="0 0 48 48"><path d="M8 33V20h14v13M22 26h14l4 7H8M12 20v-6h6v6M28 26v-6h6v6M26 13c2-3 6-3 7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="32" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'};
 const TFLABEL={bkey:'Blue key',gkey:'Gold key',altar:'Altar',shard:'Sun Shards',idol:'Golden idol',vessel:'Life Vessel',cartouche:'Cartouche',paint:'Paintings',engine:'Engine shed'};
 function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','altar'];const req=typeof RELICREQ!=='undefined'&&RELICREQ[LVI];if(req)P.splice(1,0,req);const a=R.filter(r=>P.includes(r[3])).sort((x,y)=>P.indexOf(x[3])-P.indexOf(y[3])),b=R.filter(r=>!P.includes(r[3]));return (a.length?'<div class="tfh">To progress</div>'+tfTiles(a,bonus):'')+(b.length?'<div class="tfh">To find <i>optional extras</i></div>'+tfTiles(b,bonus):'')}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  return '<div class="tfg">'+R.map(([t,a,b,k])=>{const done=a>=b,frac=Math.max(0,Math.min(1,a/b)),ph=typeof OBJPHOTO!=='undefined'&&OBJPHOTO[k];
+  const seenAt=(x,y)=>{try{return !!seen[(y|0)*L.W+(x|0)]}catch(e){return false}};
+  const spotted=k=>{if(HINTFULL||['bkey','gkey','altar'].includes(k))return true;try{if(k==='paint')return (L.murals||[]).some(m=>seenAt(m.px??m.x,m.py??m.y));if(k==='engine')return (L.npc||[]).some(n=>n.k==='engine'&&seenAt(n.x,n.y));
+    if(k==='shard')return items.some(i=>i.k==='shard'&&seenAt(i.x,i.y));return items.some(i=>i.k===k&&seenAt(i.x,i.y))}catch(e){return false}};
+  return '<div class="tfg">'+R.map(([t,a,b,k])=>{const done=a>=b;if(!done&&a===0&&!spotted(k))return `<div class="tft"><div class="tfc" style="--p:0deg"><span class="tfq">?</span></div><div class="tfl">?${b>1?` <i>0/${b}</i>`:''}</div></div>`;const frac=Math.max(0,Math.min(1,a/b)),ph=typeof OBJPHOTO!=='undefined'&&OBJPHOTO[k];
     const icon=ph?`<img src="${ph}" alt="">`:(TFSVG[k]||TFSVG.shard);let lab=TFLABEL[k]||(typeof RELICN!=='undefined'&&RELICN[k])||t;if(k==='altar'&&bonus)lab='Guardian';
-    const sub=/ · /.test(t)?t.split(' · ').slice(1).join(' · '):(typeof RELICN!=='undefined'&&RELICN[k]?'relic':'');
+    const sub=!HINTFULL?'':/ · /.test(t)?t.split(' · ').slice(1).join(' · '):(typeof RELICN!=='undefined'&&RELICN[k]?'relic':'');
     return `<div class="tft${done?' ok':''}" title="${esc(t)}"><div class="tfc" style="--p:${frac*360}deg">${icon}${done?'<b>✓</b>':''}</div><div class="tfl">${esc(lab)}${b>1?` <i>${a}/${b}</i>`:''}</div>${sub?`<div class="tfs">${esc(sub)}</div>`:''}</div>`}).join('')+'</div>'}
 (()=>{const st=document.createElement('style');st.textContent=`
 .tfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px 6px;margin-top:4px}
@@ -6050,6 +6057,7 @@ function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','altar'];const 
 .tft.ok .tfc img,.tft.ok .tfc svg{filter:none;color:#ffd860}
 .tft.ok .tfc{box-shadow:0 0 12px 2px #ffc84a88}
 .tfc b{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#3aa85a;color:#fff;font:700 13px/20px system-ui;box-shadow:0 0 0 2px #140e07}
+.tfq{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#1a120a;color:#6a5634;font:700 22px Georgia,serif}
 .tfl{font:600 12px/1.25 system-ui;color:#e8d6a8}
 .tft.ok .tfl{color:#9fe08f}
 .tfl i{font-style:normal;color:#ffd860}

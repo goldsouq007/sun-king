@@ -5341,6 +5341,38 @@ HOOK.level.push(lv=>{try{if(!P||lv===7)return;const got=[];
   if(got.length&&P.w===0)try{switchW(P.weapons[2]?2:1)}catch(_){}
   if(got.length)setTimeout(()=>{if(LVI===lv&&state==='play')say('Your basic kit: '+got.join(', ')+'. Press the number keys (or Weapon) to switch.',4)},2500)}catch(e){console.warn('kit',e)}});
 
+/* ================= The Trial of Set, restructured =================
+   Before: each wave dropped every enemy at once, so the arena turned into a random mess of shooting.
+   Now each wave has a name and a countdown, enemies arrive one at a time through glowing summoning circles
+   (you see and hear where each will appear), no more than a few are loose at once, spawns never land on top of you,
+   and between waves you get a breather with health and ammo in the middle of the arena. A banner shows the wave
+   and how many foes are left. */
+const WAVE_NAMES=['The Swarm','Set\'s Hunters','The Serpent Queen'];
+const WAVE_CAP=[4,3,3];
+function arenaBanner(t){let b=$('waveBan');if(!b){b=document.createElement('div');b.id='waveBan';b.style.cssText='position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:6px 16px;border-radius:999px;background:#140c06d9;border:1px solid #c8902c;color:#ffd56a;font:700 15px system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap';(glc.parentNode||document.body).appendChild(b)}
+  b.textContent=t||'';b.style.display=t?'':'none'}
+function arenaSpot(x,y){const d=Math.hypot(x-P.x,y-P.y);if(d>=4.5)return [x,y];const cx=20.5,cy=15.5;return [cx-(x-cx),cy-(y-cy)]}
+const _updateWavesOld=updateWaves;
+updateWaves=function(dt){if(L.endless||!L.waves||LVI!==4){_updateWavesOld(dt);return}if(L.wavesDone){arenaBanner('');return}
+  if(L.waveI==null){const [x1,y1,x2,y2]=L.trigger;if(P.x>=x1&&P.x<=x2+1&&P.y>=y1&&P.y<=y2+1){L.waveI=-1;L.waveT=3.5;L.aq=[];L.tele=[];sfx.boss();say('The Trial of Set begins! Three waves. Survive them all.',3)}return}
+  // countdown / breather
+  if(L.waveT>0){const before=Math.ceil(L.waveT);L.waveT-=dt;const n=L.waveI+1;
+    if(n<L.waves.length){const now=Math.ceil(L.waveT);arenaBanner(`Wave ${n+1} of ${L.waves.length}: ${WAVE_NAMES[n]||''} · ${Math.max(0,now)}`);if(now<before&&now>0&&now<=3)try{tone(440+120*(3-now),.12,'square',.05)}catch(_){}}
+    if(L.waveT<=0){L.waveI++;L.aq=L.waves[L.waveI].map(a=>a.slice());L.spT=.4;play('tele',.8);say(`Wave ${L.waveI+1}: ${WAVE_NAMES[L.waveI]||''}`,2.2)}return}
+  // summoning: a glowing circle appears, then the foe steps out of it a second later
+  L.spT-=dt;const alive=ents.filter(e=>e.wave&&!e.dead).length;
+  if(L.aq.length&&L.spT<=0&&alive+L.tele.length<(WAVE_CAP[L.waveI]||4)){const [tp,x0,y0]=L.aq.shift(),[x,y]=arenaSpot(x0,y0);L.tele.push({tp,x,y,t:1.1});L.spT=.9;try{tone(220,.5,'sine',.06);play('tele',.5)}catch(_){}}
+  for(const s of L.tele){s.t-=dt;const q=cell(s.x,s.y);for(let i=0;i<3;i++){const a=Math.random()*Math.PI*2;spark(s.x+Math.cos(a)*.55,s.y+Math.sin(a)*.55,(q.f||0)+.1+Math.random()*1.6*(1-s.t),.6)}
+    if(s.t<=0){spawnEnt(s.tp,s.x,s.y);spark(s.x,s.y,(q.f||0)+.8,1.6)}}
+  L.tele=L.tele.filter(s=>s.t>0);
+  const left=L.aq.length+L.tele.length+alive;arenaBanner(`Wave ${L.waveI+1} of ${L.waves.length}: ${WAVE_NAMES[L.waveI]||''} · ${left} foe${left===1?'':'s'} left`);
+  if(left>0)return;
+  if(L.waveI<L.waves.length-1){L.waveT=7;say('Wave cleared! Health and ammo appear in the centre. Catch your breath.',3);sfx.relic();
+    for(const [k,x,y] of [['health',20.5,15.5],['ammo',19.5,15.5],['orb',21.5,15.5]])items.push({k,x,y,z:cell(x,y).f})}
+  else{L.wavesDone=true;arenaBanner('');sfx.boss();say('You have won the Trial of Set! The altar awakes',4);ach('trial')}};
+HOOK.level.push(()=>arenaBanner(''));
+HOOK.update.push(()=>{if(state!=='play'&&$('waveBan'))$('waveBan').style.display='none'});
+
 /* ================= Weapon feel, part 2 =================
    The weapon lags a little as you turn, dips when you land, the view kicks up on heavy shots,
    shotgun blasts kick up dust where they strike, and the axe rings off stone when it hits a wall. */

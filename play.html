@@ -5747,8 +5747,10 @@ function tex(){if(TX)return TX;const c=atlas();TX=gl.createTexture();gl.bindText
 const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
 // per weapon: a matrix for each part key, from the time since the last shot and whether fire is held
 function anim(w,k,t,held,seq){const id=M.id();
-  if(w===0){if(k==='h'||k==='w'){const s=t/.42;if(s>=1)return id;const back=seq%2;const wind=ease(s/.22),strike=ease((s-.22)/.3),ret=ease((s-.62)/.38);const a=-.55*wind*(1-strike)+1.45*strike*(1-ret);
-      return C(Tr((back?-6:-3)*Math.sin(Math.min(1,s*1.6)*Math.PI)*(1-ret),-2*strike*(1-ret),3*strike*(1-ret)),R(a),Rz((back?-.6:.35)*strike*(1-ret)))}}
+  if(w===0){if(k==='h'||k==='w'){const s=t/.38;if(s>=1)return id;const bk=seq%2?-1:1;
+      const wind=ease(s/.2),strike=ease((s-.2)/.22),ret=ease((s-.55)/.45),up=wind*(1-strike),hit=strike*(1-ret);
+      // raise and draw back, then chop down and across the screen, then recover
+      return C(Tr(2*up-(bk>0?7:-3)*hit,4*up-1*hit,-3*up+7*hit),R(.6*up-.8*hit),Ry(bk*.35*hit),Rz(.25*up+(bk>0?.75:-.5)*hit))}}
   if(w===1){const kk=Math.exp(-t*14);if(k==='f')return t<.07?C(Tr(-1.05+(seq%2)*2.1,0,0),S(1+Math.random()*.4)):null;return C(Tr(0,kk*.8,-kk*3.2),R(-kk*.32))}
   if(w===2){const kk=Math.exp(-t*9);const base=C(Tr(0,0,kk*4.5),R(kk*.25));if(k==='d')return C(base,Tr(0,15.3,0),Rz(time*.8),S(1+.06*Math.sin(time*5)+kk*.25),Tr(0,-15.3,0));return base}
   if(w===3||w===5){const s=t/.6;if(k==='b'||k==='r'){if(w===3&&!(P.ammo.bombs>0))return null;if(w===5&&!(P.ammo.rings>0))return null;
@@ -5762,9 +5764,9 @@ function anim(w,k,t,held,seq){const id=M.id();
   return id}
 const LDc=(()=>{const v=[-.45,.75,-.5],l=Math.hypot(...v);return v.map(x=>x/l)})();
 let BUF=new Float32Array(0);
-function draw(){if(!WP3.parts||!SET.models||P.swimHide)return false;const w=WP3.parts[P.w];if(!w)return false;
+function draw(){if(!WP3.parts||!SET.models||P.swimHide)return false;if(P.wf==null)P.wf={t:9,seq:0};const w=WP3.parts[P.w];if(!w)return false;
   const moving=Math.hypot(P.vx||0,P.vy||0)>.6&&P.onGround,bx=moving?Math.sin(P.bob*.5)*1.2:0,by=moving?Math.abs(Math.cos(P.bob*.5))*1.1:0;
-  const t=P.wf?P.wf.t:9,seq=P.wf?P.wf.seq:0,held=firing||keys[SET.keys.fire]||padFire;
+  const t=WP3.freezeT!=null?WP3.freezeT:P.wf?P.wf.t:9,seq=P.wf?P.wf.seq:0,held=firing||keys[SET.keys.fire]||padFire;
   const lower=(P.kick>.5&&t>.6?(P.kick-.5)*16:0);// lowered while switching weapons
   const sxv=1/Math.tan(curFov()*Math.PI/360),pz=w.pos[2],px=w.pos[0]*pz/sxv,py=w.pos[1]*pz*RH/(RW*sxv);
   const VM=C(Tr(px+bx+(P.swx||0),py-by-(P.swy||0)-(P.landT||0)*9-lower+(P.swim?-2+Math.sin(time*2):0),pz),R(w.rot[0]),Ry(w.rot[1]),Rz(w.rot[2]));

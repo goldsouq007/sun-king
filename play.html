@@ -5964,15 +5964,15 @@ HOOK.level.push(lv=>{try{const n=k=>items.filter(i=>i.k===k).length;SNAP={lv,bke
 function rows(){if(!L||!SNAP||SNAP.lv!==LVI||G.endless)return null;return tfRows()}
 function tfRows(){if(!L||!SNAP)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
   const bonus=typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null;
-  for(const k of ['bkey','gkey'])if(SNAP[k])R.push([KEYN[k],P.keys&&P.keys[k==='bkey'?'blue':'gold']?1:0,1]);
-  R.push([bonus?'Defeat the guardian':'Reach the altar',g.done&&g.done[LVI]&&!bonus?1:0,1,1]);
-  const sh=(typeof SHARDS!=='undefined'&&SHARDS[LVI])||[];if(sh.length)R.push(['Sun Shards',sh.filter(k=>g.got&&g.got[k]).length,sh.length]);
-  if(SNAP.idol)R.push(['Golden idol',SNAP.idol-n('idol'),SNAP.idol]);
-  if(SNAP.vessel)R.push(['Life Vessel',SNAP.vessel-n('vessel'),SNAP.vessel]);
-  if(SNAP.relic){const sp=typeof relicSpot==='function'?relicSpot(SNAP.relic):'';R.push([`${RELICN[SNAP.relic]||SNAP.relic} (relic)${sp?' · '+sp:''}`,g.have&&g.have[SNAP.relic]?1:0,1])}
-  if(typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null){const b=CLASSIC[BONUS_OF[LVI]];R.push([`Cartouche (bonus: ${b.name})`,SNAP.cart?SNAP.cart-n('cartouche'):1,1])}
-  const mur=(L.murals||[]);if(mur.length)R.push(['Paintings studied',mur.filter(m=>g.studied&&g.studied[m.i]).length,mur.length]);
-  if(L.npc&&L.npc.some(x=>x.k==='engine'))R.push(['Engine shed (free ticket)',g.shedTix&&g.shedTix[LVI]?1:0,1]);
+  for(const k of ['bkey','gkey'])if(SNAP[k])R.push([KEYN[k],P.keys&&P.keys[k==='bkey'?'blue':'gold']?1:0,1,k]);
+  R.push([bonus?'Defeat the guardian':'Reach the altar',g.done&&g.done[LVI]&&!bonus?1:0,1,'altar']);
+  const sh=(typeof SHARDS!=='undefined'&&SHARDS[LVI])||[];if(sh.length)R.push(['Sun Shards',sh.filter(k=>g.got&&g.got[k]).length,sh.length,'shard']);
+  if(SNAP.idol)R.push(['Golden idol',SNAP.idol-n('idol'),SNAP.idol,'idol']);
+  if(SNAP.vessel)R.push(['Life Vessel',SNAP.vessel-n('vessel'),SNAP.vessel,'vessel']);
+  if(SNAP.relic){const sp=typeof relicSpot==='function'?relicSpot(SNAP.relic):'';R.push([`${RELICN[SNAP.relic]||SNAP.relic} (relic)${sp?' · '+sp:''}`,g.have&&g.have[SNAP.relic]?1:0,1,SNAP.relic])}
+  if(typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null){const b=CLASSIC[BONUS_OF[LVI]];R.push([`Cartouche (bonus: ${b.name})`,SNAP.cart?SNAP.cart-n('cartouche'):1,1,'cartouche'])}
+  const mur=(L.murals||[]);if(mur.length)R.push(['Paintings studied',mur.filter(m=>g.studied&&g.studied[m.i]).length,mur.length,'paint']);
+  if(L.npc&&L.npc.some(x=>x.k==='engine'))R.push(['Engine shed (free ticket)',g.shedTix&&g.shedTix[LVI]?1:0,1,'engine']);
   return R}
 const st=document.createElement('style');st.textContent=`
 #tfBtn{position:absolute;left:1.2%;top:24%;z-index:25;font:600 13px system-ui;color:#f0d49a;background:#140e07d9;border:1px solid #8a6a34;border-radius:16px;padding:6px 12px;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px #0008}
@@ -5992,7 +5992,7 @@ function mk(){if(btn)return;const host=glc.parentNode;btn=document.createElement
 function toggle(v){open=v==null?!open:v;draw()}
 function draw(){try{mk();const R=rows(),show=R&&state==='play'&&L&&!(typeof SET!=='undefined'&&SET.checklist===false);btn.hidden=!show;if(!show){box.hidden=true;return}
   const left=R.filter(r=>r[1]<r[2]).length;btn.textContent=left?`☰ To find · ${left} left`:'☰ All found ✓';if(lastLeft>=0&&left<lastLeft){btn.classList.remove('flash');void btn.offsetWidth;btn.classList.add('flash')}lastLeft=left;
-  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+R.map(([t,a,b])=>`<div class="r${a>=b?' ok':''}"><span>${a>=b?'✓':'○'} ${t}</span><span class="c">${b>1?a+'/'+b:''}</span></div>`).join('')+`<small>${coarse?'Tap to close':'Press L or click to close'}</small>`}}catch(e){}}
+  box.hidden=!open;if(open){const coarse=matchMedia('(pointer:coarse)').matches;box.innerHTML=`<h5>${LNAMES[LVI]||''}</h5>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null)+`<small>${coarse?'Tap to close':'Press L or click to close'}</small>`}}catch(e){}}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&state==='play'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){toggle()}},true);
 setInterval(draw,700);
 })();
@@ -6020,6 +6020,39 @@ let mb=null;function place(){const t=$('tfBtn');if(!mb){mb=document.createElemen
 setInterval(place,700);
 })();
 
+/* ===== the To-find list as pictures: one round tile per thing in this temple, dim until found, then lit gold with a tick =====
+   Photos of real Egyptian objects (The Met, open access) where we have them; simple gold line drawings for the rest. */
+const TFSVG={
+ altar:'<svg viewBox="0 0 48 48"><circle cx="24" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M24 3v3M12 15h3M33 15h3M15.5 6.5l2 2M32.5 6.5l-2 2"/></g><path d="M12 28h24v4H12zM15 32h18v10H15zM10 42h28v3H10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+ shard:'<svg viewBox="0 0 48 48"><path d="M24 5l6 13 13 6-13 6-6 13-6-13-13-6 13-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>',
+ feather:'<svg viewBox="0 0 48 48"><path d="M30 5C18 10 14 24 16 40l3-1c0-12 5-24 13-31" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 39L34 9M21 30l8-3M20 22l9-4M23 15l8-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 40l-3 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ paint:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="18" cy="19" r="3.5" fill="currentColor"/><path d="M12 33l8-9 6 6 5-4 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+ engine:'<svg viewBox="0 0 48 48"><path d="M8 33V20h14v13M22 26h14l4 7H8M12 20v-6h6v6M28 26v-6h6v6M26 13c2-3 6-3 7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="32" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'};
+const TFLABEL={bkey:'Blue key',gkey:'Gold key',altar:'Altar',shard:'Sun Shards',idol:'Golden idol',vessel:'Life Vessel',cartouche:'Cartouche',paint:'Paintings',engine:'Engine shed'};
+function tfTiles(R,bonus){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  return '<div class="tfg">'+R.map(([t,a,b,k])=>{const done=a>=b,frac=Math.max(0,Math.min(1,a/b)),ph=typeof OBJPHOTO!=='undefined'&&OBJPHOTO[k];
+    const icon=ph?`<img src="${ph}" alt="">`:(TFSVG[k]||TFSVG.shard);let lab=TFLABEL[k]||(typeof RELICN!=='undefined'&&RELICN[k])||t;if(k==='altar'&&bonus)lab='Guardian';
+    const sub=/ · /.test(t)?t.split(' · ').slice(1).join(' · '):(typeof RELICN!=='undefined'&&RELICN[k]?'relic':'');
+    return `<div class="tft${done?' ok':''}" title="${esc(t)}"><div class="tfc" style="--p:${frac*360}deg">${icon}${done?'<b>✓</b>':''}</div><div class="tfl">${esc(lab)}${b>1?` <i>${a}/${b}</i>`:''}</div>${sub?`<div class="tfs">${esc(sub)}</div>`:''}</div>`}).join('')+'</div>'}
+(()=>{const st=document.createElement('style');st.textContent=`
+.tfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px 6px;margin-top:4px}
+.tft{text-align:center;color:#b8a27a}
+.tfc{position:relative;width:58px;height:58px;margin:0 auto 4px;border-radius:50%;padding:3px;background:conic-gradient(#ffd860 var(--p),#4a3a22 var(--p));box-shadow:0 0 0 1px #0008}
+.tfc img,.tfc svg{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#1a120a;display:block;color:#c9a050;filter:grayscale(1) brightness(.45);transition:filter .6s}
+.tfc svg{padding:9px;box-sizing:border-box}
+.tft.ok .tfc img,.tft.ok .tfc svg{filter:none;color:#ffd860}
+.tft.ok .tfc{box-shadow:0 0 12px 2px #ffc84a88}
+.tfc b{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#3aa85a;color:#fff;font:700 13px/20px system-ui;box-shadow:0 0 0 2px #140e07}
+.tfl{font:600 12px/1.25 system-ui;color:#e8d6a8}
+.tft.ok .tfl{color:#9fe08f}
+.tfl i{font-style:normal;color:#ffd860}
+.tfs{font:11px/1.2 system-ui;color:#a8957a;margin-top:1px}
+#arrive .tfg,.ag .tfg{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))!important;gap:10px 6px!important;margin:4px 0 0!important}
+.ag .tft{display:block!important;margin:0!important;padding:0!important}
+.ag .tfc{display:block!important;margin:0 auto 4px!important}
+.ag .tfl,.ag .tfs{display:block!important;margin:0!important}
+#tfBox{min-width:300px!important;max-width:min(420px,90%)!important}`;document.head.appendChild(st)})();
+
 /* ===== the objectives panel as a tidy checklist: goal, reward, what to find (ticked as you go), optional side passages ===== */
 const RELICWHERE={sandals:'Gate of Dawn',mask:'Serpent Queen, Sunken Cistern',feather:'reward for clearing the Hall of Osiris'};
 function sideRows(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
@@ -6029,7 +6062,7 @@ function sideRows(lv){const g=G||{},have=k=>g.have&&g.have[k],out=[];
   return out}
 function objHTML(o){const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));let h='';
   h+=`<div class="og"><b>Goal</b><span>${esc(o.goal)}</span></div>`;if(o.win)h+=`<div class="og"><b>Reward</b><span>${esc(o.win)}</span></div>`;
-  const R=window.tfRowsRef&&tfRowsRef();if(R&&R.length){h+=`<div class="ot">To find</div><div class="ol">`+R.map(([t,a,b])=>`<div class="${a>=b?'ok':''}"><span>${a>=b?'✓':'○'}</span>${esc(t)}${b>1?` <i>${a}/${b}</i>`:''}</div>`).join('')+'</div>'}
+  const R=window.tfRowsRef&&tfRowsRef();if(R&&R.length){h+=`<div class="ot">To find</div>`+tfTiles(R,typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null)}
   const S=[];if(S.length)h+=`<div class="ot">Side passages <i>optional, come back later</i></div><div class="os">`+S.map(([ok,to,why])=>`<div class="${ok?'ok':''}"><span>${ok?'→':'🔒'}</span><b>${esc(to)}</b> <em>${esc(why)}</em></div>`).join('')+'</div>';
   return h}
 (()=>{const st=document.createElement('style');st.textContent=`

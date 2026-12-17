@@ -1118,7 +1118,7 @@ function render3D(){
   gl.uniform3f(LOC.uEye,P.x,P.eyeZ,P.y);gl.uniform3f(LOC.uR,-sa,0,ca);gl.uniform3f(LOC.uU,-ca*sp,cp,-sa*sp);gl.uniform3f(LOC.uF,ca*cp,sp,sa*cp);
   const sxv=1/Math.tan(curFov()*Math.PI/360);gl.uniform1f(LOC.uSX,sxv);gl.uniform1f(LOC.uSY,sxv*RW/RH);
   gl.uniform1f(LOC.uTime,time);gl.uniform1f(LOC.uFlk,1+.04*Math.sin(time*6.3)+.025*Math.sin(time*17));
-  const uw=P.under;gl.uniform1f(LOC.uFog,uw?.11:L.fog);gl.uniform3fv(LOC.uFogC,uw?[.05,.17,.28]:L.fogC);gl.uniform3fv(LOC.uTint,uw?[.7,.95,1.2]:P.hurt>0?[1+P.hurt*.6,1-P.hurt*.3,1-P.hurt*.3]:[1,1,1]);
+  const uw=P.under;gl.uniform1f(LOC.uFog,uw?.11:L.fog);gl.uniform3fv(LOC.uFogC,uw?[.05,.17,.28]:L.fogC);gl.uniform3fv(LOC.uTint,uw?[.7,.95,1.2]:P.hurt>0?[1+P.hurt*.6,1-P.hurt*.3,1-P.hurt*.3]:(L.tod||[1,1,1]));
   // lights nearest first
   LIGHTS.sort((p,q)=>Math.hypot(p.x-P.x,p.y-P.y)-Math.hypot(q.x-P.x,q.y-P.y));const n=Math.min(MAXL,LIGHTS.length),lp=new Float32Array(MAXL*4),lc=new Float32Array(MAXL*3);
   for(let i=0;i<n;i++){const l=LIGHTS[i];lp.set([l.x,l.z,l.y,l.r],i*4);const fk=l.steady?1:.84+.1*Math.sin(time*9.1+l.x*3.7+l.y*1.3)+.06*Math.sin(time*23.7+l.y*5.1);lc.set([l.cr*fk,l.cg*fk,l.cb*fk],i*3)}
@@ -2215,7 +2215,7 @@ function lose(why){state='dead';music(false);underwaterAudio(false);show('end');
     $('retry').hidden=false;$('retry').textContent='Try again';$('endT').textContent='The trial ends';$('endP').textContent=`You reached wave ${L.waveI+1} with ${sc} points.`+(rec?' A new best!':` Best: ${best}.`);return}$('retry').hidden=false;$('retry').textContent=P.check?'Rise at the shrine':'Try this temple again';$('endT').textContent='You died';$('endP').textContent=(why||'The tomb claims another soul')+'. Relics and shards you found are kept.'}
 function openValley(note){if(TG0){G=JSON.parse(TG0);TG0=null;if(LVI===7)LVI=0}if(G&&(G.endless||LVI===6))G=loadG()||freshG();if(!G.got.trained&&!G.done.some(Boolean))note=(note?note+' ':'')+'New here? Try the Training grounds first.';state='valley';show('valley');drawValley();$('vrail').hidden=!G.got.engineFound;{const a=$('varena');a.classList.toggle('locked',!G.done[4]);a.querySelector('small').textContent=G.done[4]?'Endless trial':'Sealed'}
   $('vinfo').textContent=(note?note+' ':'')+(G.ngp?`New Game+ ${G.ngp} · `:'')+`Artefacts ${artCount()}/5 · Gold ${G.gold||0} · Sun Shards ${shardCount()} of ${NSH} · Relics: ${['sandals','mask','feather','tablet','ankh'].filter(k=>G.have[k]).map(k=>({sandals:'Sandals',mask:'Mask',feather:'Feather',tablet:'Tablet',ankh:'Ankh'})[k]).join(', ')||'none yet'}`;
-  document.querySelectorAll('.site').forEach(b=>{const i=+b.dataset.l;if(i===8){b.disabled=!G.done[3]&&!SET.prac;b.classList.toggle('done',!!G.done[8]);b.querySelector('small').textContent=b.disabled?'Sealed':(G.done[8]?'Cleared · ':'')+(G.have.tablet?'Tablet ✓':'Optional temple');return}if(i===9){b.disabled=!G.done[8]&&!SET.prac;b.classList.toggle('done',!!G.done[9]);b.querySelector('small').textContent=b.disabled?'Sealed':(G.done[9]?'Cleared · ':'')+(G.have.ankh?'Ankh ✓':'Optional temple');return}const un=5;b.disabled=false;const pl=LINKS.filter(l=>l.a===i||l.b===i),pf=pl.filter(l=>G.links&&G.links[l.id]).length;b.classList.toggle('done',G.done[i]);const sh=SHARDS[i].filter(k=>G.got[k]).length;
+  document.querySelectorAll('.site').forEach(b=>{const i=+b.dataset.l;if(i===8){b.disabled=(typeof sunSealed==='function'?sunSealed(8):!G.done[3])&&!SET.prac;b.classList.toggle('done',!!G.done[8]);b.querySelector('small').textContent=b.disabled?'Sealed':(G.done[8]?'Cleared · ':'')+(G.have.tablet?'Tablet ✓':'Optional temple');return}if(i===9){b.disabled=!G.done[8]&&!SET.prac;b.classList.toggle('done',!!G.done[9]);b.querySelector('small').textContent=b.disabled?'Sealed':(G.done[9]?'Cleared · ':'')+(G.have.ankh?'Ankh ✓':'Optional temple');return}const un=5;b.disabled=false;const pl=LINKS.filter(l=>l.a===i||l.b===i),pf=pl.filter(l=>G.links&&G.links[l.id]).length;b.classList.toggle('done',G.done[i]);const sh=SHARDS[i].filter(k=>G.got[k]).length;
     b.querySelector('small').textContent=i>un?'Sealed':(G.done[i]?'Cleared · ':'')+(SHARDS[i].length?'Shards '+sh+'/2':'Bonus trial')+(G.got['i'+i]?' · idol ✓':'')+(pl.length?` · passages ${pf}/${pl.length}`:'')})}
 function drawValley(){const c=$('vmap'),g=c.getContext('2d'),w=640,h=400;const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1a2a5a');gr.addColorStop(.28,'#c0603a');gr.addColorStop(.42,'#e8b06a');gr.addColorStop(1,'#b8864a');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.fillStyle='#fff3c0';g.beginPath();g.arc(410,70,26,0,7);g.fill();
@@ -4888,7 +4888,7 @@ function newWayAt(i){const g=G||{};return LINKS.some(l=>(l.a===i||l.b===i)&&l.ne
   window.addEventListener('keydown',e=>{if(e.code==='Escape'&&state==='valley'&&$('vpanel')&&$('vpanel').hidden){e.preventDefault();showContents()}});
   // valley map: heading keeps only the goal; the tally becomes a row of small chips
   const v=$('valley');if(v&&!$('vstats')){const d=document.createElement('div');d.id='vstats';v.appendChild(d)}
-  function nextSite(){const order=[...document.querySelectorAll('#valley .site')].filter(b=>!b.disabled&&!b.hidden).map(b=>+b.dataset.l).sort((a,b)=>a-b);
+  function nextSite(){const order=[...document.querySelectorAll('#valley .site')].filter(b=>!b.disabled&&!b.hidden).map(b=>+b.dataset.l).sort((a,b)=>((typeof SUNOF!=='undefined'&&SUNOF[a]?SUNOF[a].n:50+a)-(typeof SUNOF!=='undefined'&&SUNOF[b]?SUNOF[b].n:50+b)));
     return order.find(i=>!(G.done&&G.done[i]))}
   const _ov=openValley;openValley=function(note){const r=_ov(note);try{
     let msg=note||'';if(G&&G.got&&!G.got.trained&&!(G.done||[]).some(Boolean))msg=(msg?msg+' ':'')+'New here? Try the Training grounds first.';
@@ -5817,6 +5817,87 @@ const cp=$('cProg');if(cp&&typeof showCover==='function'){const cb=document.crea
   ci.addEventListener('input',()=>{setName(SLOT,ci.value);cv();paint()});
   const _sc=showCover;showCover=function(){_sc();try{cv()}catch(e){}};try{cv()}catch(e){}}
 })();
+
+/* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
+   Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.
+   Then rebirth: the sun rises again in the Sanctum of Ra. Each temple's sky, fog and light follow its hour. */
+const SEASONS={
+  akhet:{name:'Akhet',sub:'the Season of the Flood',col:'#6fc4d8',line:'The Nile rises. The sun is newborn and weak.'},
+  peret:{name:'Peret',sub:'the Season of Growth',col:'#8fd06a',line:'The waters fall back and the fields turn green. The sun stands high.'},
+  shemu:{name:'Shemu',sub:'the Season of Harvest',col:'#e8a040',line:'The land is cut and dry. The sun sinks into the west and the underworld.'},
+  rebirth:{name:'Rebirth',sub:'the Sun rises again',col:'#ffd860',line:'Ra comes back through the eastern gate. Face the serpent of chaos.'}};
+// order, temple, season, hour, sky (top, middle, horizon), colour of the light, fog colour, night sky
+const SUNPATH=[
+  [0,'akhet','Dawn',['#3a2a5a','#e0708a','#ffc890'],[1.06,.93,.95],[.55,.38,.4]],
+  [1,'akhet','Early morning',['#4a5a8a','#e8a088','#ffe0b0'],[1.02,.98,1.0],[.45,.5,.55]],
+  [5,'akhet','Morning',['#4a78b8','#b8c8d8','#ffecc0'],[1.04,1.02,1.0],[.55,.6,.65]],
+  [19,'akhet','Late morning',['#3a74c0','#a8c8e0','#fff0d0'],[1.06,1.04,1.0],[.6,.62,.62]],
+  [8,'peret','Noon',['#2a6ac8','#88b8e8','#f0f4ff'],[1.1,1.08,1.02],[.7,.72,.72]],
+  [17,'peret','Midday',['#2a64c0','#90b8e0','#fff4dc'],[1.12,1.08,.98],[.72,.66,.56]],
+  [20,'peret','Afternoon',['#3a64a8','#c0b8a0','#ffe0a0'],[1.1,1.04,.92],[.66,.56,.42]],
+  [4,'peret','Late afternoon',['#4a5a90','#d09868','#ffc878'],[1.1,.98,.84],[.6,.45,.3]],
+  [9,'shemu','Sunset',['#3a2a58','#d0583a','#ffb058'],[1.14,.86,.7],[.55,.3,.2]],
+  [2,'shemu','Dusk',['#1a1838','#6a3a5a','#c06a5a'],[.9,.76,.86],[.2,.12,.18]],
+  [18,'shemu','Night',['#04060e','#0e1632','#1e2a50'],[.64,.74,1.1],[.03,.05,.1],1],
+  [16,'shemu','Midnight',['#020308','#080c22','#141c3c'],[.58,.68,1.1],[.02,.03,.08],1],
+  [3,'rebirth','Sunrise',['#2a1a4a','#ff7a4a','#ffe080'],[1.12,.98,.86],[.6,.4,.3]]];
+const SUNOF={};SUNPATH.forEach((r,n)=>SUNOF[r[0]]={n:n+1,lv:r[0],ch:r[1],hour:r[2],sky:r[3],tint:r[4],fog:r[5],night:!!r[6]});
+// a bonus level takes the hour of the temple that hides it
+function sunFor(lv){if(SUNOF[lv])return SUNOF[lv];try{const c=CLASSIC[lv];if(c&&c.par!=null&&SUNOF[c.par])return SUNOF[c.par]}catch(e){}return null}
+// the Library of Thoth opens once two temples of the Flood are cleared (or after the Sanctum, as before); Osiris after Thoth
+function sunSealed(i){const g=G||{},d=g.done||[];if(i===8)return !(d[3]||[0,1,5,19].filter(k=>d[k]).length>=2);if(i===9)return !d[8];return false}
+function nextOnPath(){const g=G||{};for(const r of SUNPATH)if(!(g.done&&g.done[r[0]])&&!(sunSealed(r[0])&&!SET.prac))return SUNOF[r[0]];return null}
+/* ---- light the temple for its hour ---- */
+HOOK.level.push(lv=>{try{if(!L)return;L.tod=null;const s=sunFor(lv);if(!s||lv===6||lv===7||(SET.mood&&SET.mood!=='normal'))return;
+  const bonus=!SUNOF[lv],k=bonus?.5:1;// bonus levels keep their own style, lightly washed in the hour's light
+  L.tod=s.tint.map(v=>1+(v-1)*k);
+  if(L.fogC)L.fogC=L.fogC.map((v,i)=>v*(1-.5*k)+s.fog[i]*.5*k);
+  if(!bonus){L.skyC=s.sky.slice();if(s.night)L.night=true}
+  chapterCard(lv,s)}catch(e){console.warn('sun',e)}});
+/* ---- a title card when you step into a new season ---- */
+function chapterCard(lv,s,tries=0){if(!SUNOF[lv]||window.__t)return;if(document.getElementById('arrive')&&tries<200){setTimeout(()=>{if(LVI===lv)chapterCard(lv,s,tries+1)},300);return}const g=G||{};g.seenCh=g.seenCh||{};const first=!g.seenCh[s.ch];g.seenCh[s.ch]=1;
+  const S=SEASONS[s.ch],host=glc.parentNode;let c=document.getElementById('sunCard');if(c)c.remove();c=document.createElement('div');c.id='sunCard';
+  c.innerHTML=first?`<b style="color:${S.col}">${S.name}</b><span>${S.sub}</span><i>${S.line}</i><small>${s.hour} · temple ${s.n} of 13 on the sun's path</small>`:`<span style="font-size:.9em">${S.name} · ${s.hour}</span><small>temple ${s.n} of 13 on the sun's path</small>`;
+  host.appendChild(c);setTimeout(()=>{c.classList.add('out')},first?4200:2200);setTimeout(()=>c.remove(),first?5200:3200)}
+(()=>{const st=document.createElement('style');st.textContent=`
+#sunCard{position:absolute;left:50%;top:30%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:30;color:#f4e2b4;text-shadow:0 2px 10px #000,0 0 3px #000;font-family:Georgia,serif;transition:opacity 1s;animation:sunIn 1.2s ease-out;width:min(90%,640px)}
+#sunCard b{display:block;font-size:clamp(34px,7vw,64px);letter-spacing:.12em;font-weight:normal}
+#sunCard span{display:block;font-size:clamp(16px,2.6vw,24px);font-style:italic}
+#sunCard i{display:block;margin-top:.5em;font-size:clamp(13px,1.9vw,17px);opacity:.9}
+#sunCard small{display:block;margin-top:.6em;font:clamp(11px,1.5vw,14px) system-ui;letter-spacing:.08em;opacity:.8}
+#sunCard.out{opacity:0}
+@keyframes sunIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+#sunBar{display:inline-flex;background:#120c06cc;border:1px solid #6a5634;border-radius:12px;padding:5px 10px;max-width:min(560px,92vw);align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:4px;font:12px system-ui;color:#e8d6a8}
+#sunBar .sd{width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;opacity:.85}
+#sunBar .sd.done{background:currentColor}
+#sunBar .sd.next{box-shadow:0 0 0 2px #ffe080,0 0 10px #ffd040;animation:sunPulse 1.4s infinite}
+#sunBar .lab{margin:0 4px 0 8px;font-weight:600}
+#sunBar .nx{flex-basis:100%;text-align:center;margin-top:3px;opacity:.9}
+@keyframes sunPulse{50%{box-shadow:0 0 0 3px #ffe080,0 0 16px #ffd040}}
+#valley .site .sn{display:inline-block;min-width:1.35em;height:1.35em;line-height:1.35em;border-radius:50%;margin-right:.35em;font:600 .78em system-ui;color:#1a1208;text-align:center;vertical-align:.08em}
+#sunPath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#sunWash{position:absolute;inset:0;pointer-events:none;z-index:0;mix-blend-mode:multiply;transition:background 1s}
+`;document.head.appendChild(st)})();
+/* ---- the valley map: numbered temples, the sun's road between them, a progress bar and the sky of the hour ---- */
+function sunValley(){const v=$('valley');if(!v)return;const g=G||{};
+  for(const b of v.querySelectorAll('.site')){const s=SUNOF[+b.dataset.l];if(!s)continue;let n=b.querySelector('.sn');if(!n){n=document.createElement('span');n.className='sn';b.insertBefore(n,b.firstChild)}n.textContent=s.n;n.style.background=SEASONS[s.ch].col;n.title=SEASONS[s.ch].name+' · '+s.hour}
+  let svg=$('sunPath');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='sunPath';svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');$('vmap').after(svg)}
+  // only the next step of the sun's road is drawn, from the last temple cleared on the path to the next one
+  let h='';const nx0=nextOnPath();if(nx0){const k=nx0.n-1;let a=null;for(let i=k-1;i>=0;i--)if(g.done&&g.done[SUNPATH[i][0]]){a=SUNOF[SUNPATH[i][0]];break}
+    const pa=a&&VPOS[a.lv],pb=VPOS[nx0.lv];if(pa&&pb){const L1=`x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" vector-effect="non-scaling-stroke" stroke-linecap="round"`;
+      h=`<line ${L1} stroke="#000" stroke-width="7" opacity=".45"/><line ${L1} stroke="#ffd860" stroke-width="3.5" stroke-dasharray="8 7" opacity=".95"><animate attributeName="stroke-dashoffset" from="30" to="0" dur="1.2s" repeatCount="indefinite"/></line>`}}
+  svg.innerHTML=h;
+  // the sky of the valley follows how far the sun has travelled
+  const nDone=SUNPATH.filter(r=>g.done&&g.done[r[0]]).length,nx=nextOnPath();let w=$('sunWash');if(!w){w=document.createElement('div');w.id='sunWash';svg.after(w)}
+  const hour=nx?nx:SUNOF[3],t=hour.tint;w.style.background=nDone>=13?'transparent':`rgba(${Math.min(255,t[0]*230)|0},${Math.min(255,t[1]*230)|0},${Math.min(255,t[2]*230)|0},${hour.night?.5:.18})`;
+  // the bar of 13 suns under the title
+  let bar=$('sunBar');if(!bar){bar=document.createElement('div');bar.id='sunBar';const vh=v.querySelector('.vhead');if(vh)vh.appendChild(bar)}
+  let s='<span style="opacity:.85">☀ The sun\'s path:</span>',last='';for(const r of SUNPATH){const o=SUNOF[r[0]];if(o.ch!==last){s+=`<span class="lab" style="color:${SEASONS[o.ch].col}">${SEASONS[o.ch].name}</span>`;last=o.ch}
+    const d=g.done&&g.done[o.lv];s+=`<span class="sd${d?' done':''}${nx&&nx.lv===o.lv?' next':''}" style="color:${SEASONS[o.ch].col}" title="${o.n}. ${LNAMES[o.lv]} (${o.hour})"></span>`}
+  s+=nx?`<span class="nx">Next on the sun's path: <b>${o_(nx)}</b></span>`:'<span class="nx">The sun has made its whole journey.</span>';bar.innerHTML=s}
+const o_=o=>`${o.n}. ${LNAMES[o.lv]} · ${SEASONS[o.ch].name}, ${o.hour.toLowerCase()}`;
+{const _ov=openValley;openValley=function(...a){const r=_ov(...a);try{sunValley()}catch(e){}return r}}
+{const _dv=drawValley;drawValley=function(...a){const r=_dv(...a);try{sunValley()}catch(e){console.warn('sunValley',e)}return r}}
 
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing

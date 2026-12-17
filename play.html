@@ -3840,7 +3840,7 @@ function arriveVista(i){const p=VPOS[i];if(!p||!(VMAP.complete&&VMAP.naturalWidt
 let ARRT=null;
 // the painted view of the temple, with its name, story line and goal; one click or any key goes straight in
 function showArrival(i){const r=arriveVista(i);if(!r)return;const host=glc.parentNode;let a=$('arrive');if(a)a.remove();a=document.createElement('div');a.id='arrive';const b=BRIEF[i]||{};
-  a.innerHTML=`<canvas></canvas><div class="at"><h2>${LNAMES[i]}</h2><p>${b.lead||''}</p><div class="ag"></div><small>Click to enter the temple</small></div>`;a.querySelector('.ag').textContent=b.goal?'Your goal: '+b.goal:'';host.appendChild(a);
+  a.innerHTML=`<canvas></canvas><div class="at"><h2>${LNAMES[i]}</h2><p>${b.lead||''}</p><div class="ag"></div><small>Click to enter the temple</small></div>`;{const ag=a.querySelector('.ag'),o=typeof objInfo==='function'?objInfo():null,esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));if(o)ag.innerHTML=`<div><b>Your goal</b> ${esc(o.goal)}</div>${o.win?`<div><b>Your reward</b> ${esc(o.win)}</div>`:''}${o.hid?`<div><b>Hidden here</b> ${esc(o.hid)}</div>`:''}<div class="ok">Press O in the temple to see this again</div>`;else ag.textContent=b.goal?'Your goal: '+b.goal:''}host.appendChild(a);
   const c=a.querySelector('canvas'),g=c.getContext('2d'),t0=performance.now(),dur=3200;if(state==='play')state='arrive';
   const go=()=>{if(!a.isConnected||a.classList.contains('out'))return;a.classList.add('out');cancelAnimationFrame(ARRT);setTimeout(()=>a.remove(),650);window.removeEventListener('keydown',key,true);
     if(state==='brief')closeBrief();else if(state==='arrive')state='play'};
@@ -5282,9 +5282,9 @@ const OBJPHOTO={"ankh": "data:image/webp;base64,UklGRsIhAABXRUJQVlA4WAoAAAAQAAAA
 })();
 
 /* ================= Objective card =================
-   On arriving in a temple a clear card shows what you are here to do and what you will win:
+   The valley's arrival picture shows what you are here to do and what you will win:
    the goal, the Sun-Born power this temple grants, and what is hidden here (Sun Shards, idol, bonus portal, paintings).
-   Press O at any time to see it again. */
+   In the temple, press O at any time to see it as a card. */
 function objInfo(){if(!L||G.endless||typeof BRIEF==='undefined')return null;const b=BRIEF[LVI];if(!b)return null;
   const pw=typeof POWERS!=='undefined'?POWERS.find(p=>p.lv===LVI):null,have=pw&&G.pw&&G.pw[pw.id];
   const sh=items.filter(i=>i.k==='shard').length,idol=items.some(i=>i.k==='idol'),ct=items.some(i=>i.k==='cartouche'),bon=typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null?CLASSIC[BONUS_OF[LVI]]:null;
@@ -5300,7 +5300,9 @@ function showObjective(dur){const o=objInfo();if(!o)return;let c=$('objCard');
      +'#objCard .r{margin:6px 0}#objCard .r b{color:#ffd56a;display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase}#objCard .k{margin-top:8px;font-size:12px;opacity:.7}';document.head.appendChild(st)}
   c.innerHTML=`<h4>Objective</h4><div class="t">${o.t}</div><div class="r"><b>Your goal</b>${o.goal}</div>${o.win?`<div class="r"><b>Your reward</b>${o.win}</div>`:''}${o.hid?`<div class="r"><b>Hidden here</b>${o.hid}</div>`:''}<div class="k">Press O to see this again</div>`;
   c.style.opacity=1;c.hidden=false;clearTimeout(c._t);c._t=setTimeout(()=>{c.style.opacity=0;setTimeout(()=>{if(c.style.opacity==='0')c.hidden=true},700)},(dur||12)*1000)}
-HOOK.level.push(lv=>{const c=$('objCard');if(c)c.hidden=true;setTimeout(()=>{if(LVI===lv&&(state==='play'||state==='brief'))showObjective(12)},1800)});
+HOOK.level.push(()=>{const c=$('objCard');if(c)c.hidden=true});
+/* the goal is shown once, on the valley's arrival picture; in the temple it appears only when you press O */
+try{const st=document.createElement('style');st.textContent='#arrive .ag div{margin:4px 0;text-align:left}#arrive .ag b{color:#ffd56a;margin-right:6px;text-transform:uppercase;font-size:.8em;letter-spacing:.08em}#arrive .ag .ok{opacity:.7;font-size:.85em;text-align:center}';document.head.appendChild(st)}catch(_){}
 addEventListener('keydown',e=>{if(e.code==='KeyO'&&typeof state!=='undefined'&&state==='play'&&!e.repeat){const c=$('objCard');if(c&&!c.hidden&&c.style.opacity!=='0'){c.style.opacity=0;c.hidden=true}else showObjective(10)}});
 
 /* ================= Weapon feel, part 2 =================

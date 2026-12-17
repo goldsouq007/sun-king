@@ -3703,15 +3703,12 @@ drawValley=function(){const c=$('vmap'),r=c.getBoundingClientRect(),dpr=Math.min
   const road=(a,b,bend)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;const cx=mx-dy/L*bend,cy=my+dx/L*bend;g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(cx,cy,b[0],b[1]);return [(a[0]+2*cx+b[0])/4,(a[1]+2*cy+b[1])/4]};
   for(const pass of [0,1])for(const l of LINKS){const a=at(l.a),b=at(l.b);if(!a||!b)continue;const A=[a[0],a[1]-18],B=[b[0],b[1]-18],found=!!(G&&G.links&&G.links[l.id]),on=hl!=null&&(l.a===hl||l.b===hl);if(pass!==(on?1:0))continue;
     g.lineCap='round';
-    if(on){g.strokeStyle='#ffe08a66';g.lineWidth=11;road(A,B,14);g.stroke()}
     if(!found&&!on){for(const [P0,P1,from] of [[A,B,l.a],[B,A,l.b]]){const ts=typeof templeState==='function'?templeState(from):'gold',ac=ts==='red'?'#ff5a4a':ts==='green'?'#7fe07f':'#f0d49a';const dx=P1[0]-P0[0],dy=P1[1]-P0[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,sx=P0[0]+ux*30,sy=P0[1]+uy*30,ex=P0[0]+ux*50,ey=P0[1]+uy*50;
         g.strokeStyle='#5a3a1a';g.lineWidth=5;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.strokeStyle=ac;g.lineWidth=2.4;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
         g.fillStyle=ac;g.strokeStyle='#5a3a1a';g.lineWidth=1.2;g.beginPath();g.moveTo(ex+ux*7,ey+uy*7);g.lineTo(ex-uy*5,ey+ux*5);g.lineTo(ex+uy*5,ey-ux*5);g.closePath();g.fill();g.stroke();
         if(l.need&&!have(l.need)){const lx=(sx+ex)/2,ly=(sy+ey)/2;g.fillStyle='#1a1008';g.beginPath();g.arc(lx,ly,5.5,0,7);g.fill();g.fillStyle='#e8c070';g.fillRect(lx-2.4,ly-.6,4.8,3.8);g.strokeStyle='#e8c070';g.lineWidth=1.1;g.beginPath();g.arc(lx,ly-1.2,1.9,Math.PI,0);g.stroke()}}continue}
-    g.strokeStyle='#2a1606aa';g.lineWidth=5;road(A,B,14);g.stroke();
-    g.strokeStyle='#ffe08a';g.lineWidth=2.4;g.setLineDash([7,5]);g.shadowColor='#ffcf6a';g.shadowBlur=6;const mid=road(A,B,14);g.stroke();g.setLineDash([]);g.shadowBlur=0;
-    if(l.need&&!have(l.need)){g.fillStyle='#1a1008e8';g.beginPath();g.arc(mid[0],mid[1],7,0,7);g.fill();g.strokeStyle='#c9963a';g.lineWidth=1.2;g.stroke();
-      g.fillStyle='#e8c070';g.fillRect(mid[0]-3,mid[1]-1,6,5);g.strokeStyle='#e8c070';g.lineWidth=1.4;g.beginPath();g.arc(mid[0],mid[1]-1.5,2.4,Math.PI,0);g.stroke()}}
+    // passages already found are not drawn as long roads across the map: the temple panel lists them
+  }
   g.lineCap='butt';
   // monuments are drawn on their own layer, given stone texture and a cast shadow, then laid on the map
   const L2=vLayer(c.width,c.height),l=L2.getContext('2d');l.setTransform(1,0,0,1,0,0);l.clearRect(0,0,L2.width,L2.height);l.setTransform(c.width/w,0,0,c.height/h,0,0);
@@ -4826,7 +4823,7 @@ function newWayAt(i){const g=G||{};return LINKS.some(l=>(l.a===i||l.b===i)&&l.ne
 {const _dv=drawValley;drawValley=function(){_dv();try{const c=$('vmap'),g=c.getContext('2d');g.save();g.setTransform(c.width/640,0,0,c.height/400,0,0);
   const at=i=>{const p=VPOS[i];return p?[p[0]*6.4,p[1]*4]:null},t=performance.now()/1000,tr=(G&&G.trail||[]).filter(i=>at(i));
   // the trail: footsteps from older to newer, brighter as they get recent
-  for(let k=1;k<tr.length;k++){const a=at(tr[k-1]),b=at(tr[k]),age=(tr.length-k)/tr.length,len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(3,Math.floor(len/7));
+  for(let k=1;k<0;k++){const a=at(tr[k-1]),b=at(tr[k]),age=(tr.length-k)/tr.length,len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(3,Math.floor(len/7));
     for(let s=1;s<n;s++){const u=s/n,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u-Math.sin(u*Math.PI)*8;const al=(.95-age*.55).toFixed(2);g.fillStyle=`rgba(40,20,6,${al})`;g.beginPath();g.arc(x,y,2.6,0,7);g.fill();g.fillStyle=`rgba(255,214,110,${al})`;g.beginPath();g.arc(x,y,1.5,0,7);g.fill()}}
   // temples where a relic you now carry opens a passage you have not used: their plaque glows
   for(const b of document.querySelectorAll('#valley .site'))b.classList.toggle('newway',newWayAt(+b.dataset.l));

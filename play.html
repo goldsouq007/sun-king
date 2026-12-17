@@ -5320,7 +5320,7 @@ function objInfo(){if(!L||G.endless||typeof BRIEF==='undefined')return null;cons
   const pw=typeof POWERS!=='undefined'?POWERS.find(p=>p.lv===LVI):null,have=pw&&G.pw&&G.pw[pw.id];
   const sh=items.filter(i=>i.k==='shard').length,idol=items.some(i=>i.k==='idol'),ct=items.some(i=>i.k==='cartouche'),bon=typeof BONUS_OF!=='undefined'&&BONUS_OF[LVI]!=null?CLASSIC[BONUS_OF[LVI]]:null;
   const studied=(L.murals||[]).filter(m=>G.studied&&G.studied[m.i]).length,mur=(L.murals||[]).length;
-  const hid=[];if(sh)hid.push(`${sh} Sun Shard${sh>1?'s':''}`);if(idol)hid.push('a golden idol');if(bon)hid.push(ct?`the golden Cartouche (opens the bonus level ${bon.name})`:`the bonus portal to ${bon.name}`);if(mur)hid.push(`${mur} paintings to study (${studied} done)`);
+  const hid=[];if(sh)hid.push(`${sh} Sun Shard${sh>1?'s':''}`);if(idol)hid.push('a golden idol');if(bon)hid.push(ct?`the golden Cartouche (opens the bonus level ${bon.name})`:`the bonus portal to ${bon.name}`);if(mur)hid.push(`${mur} paintings to study (${studied} done)`);if(L.npc&&L.npc.some(n=>n.k==='engine'))hid.push(G.shedTix&&G.shedTix[LVI]?'the engine shed (ticket collected)':'an engine shed with a free train ticket');
   let win;if(LVI===3)win='Defeat Apep and restore Ma\'at. The more Sun-Born powers you carry, the weaker Apep will be.';
   else if(pw)win=have?`You already carry ${pw.name}.`:`${pw.name}. ${pw.what}`;
   return {t:b.t,goal:b.goal,win,hid:hid.join(' · ')}}
@@ -5387,6 +5387,22 @@ updateWaves=function(dt){if(L.endless||!L.waves||LVI!==4){_updateWavesOld(dt);re
   else{L.wavesDone=true;arenaBanner('');sfx.boss();say('You have won the Trial of Set! The altar awakes',4);ach('trial')}};
 HOOK.level.push(()=>arenaBanner(''));
 HOOK.update.push(()=>{if(state!=='play'&&$('waveBan'))$('waveBan').style.display='none'});
+
+/* ================= An engine shed in every temple =================
+   Every temple now hides the Sun King's little engine somewhere quiet: a dead-end alcove or quiet corner well away
+   from the entrance. Find it and the driver gives you one free railway ticket (once per temple), and lets you ride the
+   train game from there. Already-built sheds (Gate of Dawn) keep their place. */
+function placeShed(){if(!L||G.endless||L.bonus||LVI===6||LVI===7||(typeof CLASSIC!=='undefined'&&CLASSIC[LVI]))return;L.npc=L.npc||[];
+  if(L.npc.some(n=>n.k==='engine'))return;
+  const s=L.start||{x:0,y:0},used=new Set();for(const it of items)used.add(Math.floor(it.x)+','+Math.floor(it.y));for(const n of L.npc)used.add(Math.floor(n.x)+','+Math.floor(n.y));
+  const ok=q=>q&&!q.s&&!q.door&&!q.water&&!q.lava&&q.water==null&&(q.c-q.f)>=1.4;let best=null,bs=-1;
+  for(let y=1;y<L.H-1;y++)for(let x=1;x<L.W-1;x++){const q=L.cells[y*L.W+x];if(!ok(q)||used.has(x+','+y))continue;
+    let walls=0,open=null;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=cell(x+dx,y+dy);if(n.s&&!n.door)walls++;else open=[dx,dy]}
+    if(walls<2||!open)continue;const nq=cell(x+open[0],y+open[1]);if(!ok(nq)||Math.abs(nq.f-q.f)>.6)continue;
+    const d=Math.hypot(x+.5-s.x,y+.5-s.y),score=d+(walls===3?6:0)+(q.sky?-8:0)+((L.altar&&Math.hypot(x-L.altar.x,y-L.altar.y)<4)?-20:0)+(ents.some(e=>ET[e.t]&&ET[e.t].boss&&Math.hypot(e.x-x,e.y-y)<9)?-40:0);if(score>bs){bs=score;best={x:x+.5-open[0]*.18,y:y+.5-open[1]*.18}}}
+  if(best){L.engine=best;L.npc.push({k:'engine',x:best.x,y:best.y});try{L.areas&&L.areas.length}catch(_){}}}
+{const _pc=placeCamp;placeCamp=function(){const r=_pc.apply(this,arguments);try{placeShed()}catch(e){console.warn('shed',e)}return r}}
+{const _ob=openBonus;openBonus=function(){try{if(typeof bonusFrom!=='undefined'&&bonusFrom==='temple'&&!G.endless){G.shedTix=G.shedTix||{};if(!G.shedTix[LVI]){G.shedTix[LVI]=1;G.railUsed=Math.max(-20,(G.railUsed||0)-1);saveG();say('The driver hands you a free railway ticket! Clear a yard to win the reward.',4)}}}catch(_){}return _ob.apply(this,arguments)}}
 
 /* ================= Weapon feel, part 2 =================
    The weapon lags a little as you turn, dips when you land, the view kicks up on heavy shots,

@@ -3703,9 +3703,9 @@ drawValley=function(){const c=$('vmap'),r=c.getBoundingClientRect(),dpr=Math.min
   for(const pass of [0,1])for(const l of LINKS){const a=at(l.a),b=at(l.b);if(!a||!b)continue;const A=[a[0],a[1]-18],B=[b[0],b[1]-18],found=!!(G&&G.links&&G.links[l.id]),on=hl!=null&&(l.a===hl||l.b===hl);if(pass!==(on?1:0))continue;
     g.lineCap='round';
     if(on){g.strokeStyle='#ffe08a66';g.lineWidth=11;road(A,B,14);g.stroke()}
-    if(!found&&!on){for(const [P0,P1] of [[A,B],[B,A]]){const dx=P1[0]-P0[0],dy=P1[1]-P0[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,sx=P0[0]+ux*30,sy=P0[1]+uy*30,ex=P0[0]+ux*50,ey=P0[1]+uy*50;
-        g.strokeStyle='#5a3a1a';g.lineWidth=5;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.strokeStyle='#f0d49a';g.lineWidth=2.4;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
-        g.fillStyle='#f0d49a';g.strokeStyle='#5a3a1a';g.lineWidth=1.2;g.beginPath();g.moveTo(ex+ux*7,ey+uy*7);g.lineTo(ex-uy*5,ey+ux*5);g.lineTo(ex+uy*5,ey-ux*5);g.closePath();g.fill();g.stroke();
+    if(!found&&!on){for(const [P0,P1,from] of [[A,B,l.a],[B,A,l.b]]){const ac=G&&G.done&&G.done[from]?'#7fe07f':'#f0d49a';const dx=P1[0]-P0[0],dy=P1[1]-P0[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,sx=P0[0]+ux*30,sy=P0[1]+uy*30,ex=P0[0]+ux*50,ey=P0[1]+uy*50;
+        g.strokeStyle='#5a3a1a';g.lineWidth=5;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.strokeStyle=ac;g.lineWidth=2.4;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
+        g.fillStyle=ac;g.strokeStyle='#5a3a1a';g.lineWidth=1.2;g.beginPath();g.moveTo(ex+ux*7,ey+uy*7);g.lineTo(ex-uy*5,ey+ux*5);g.lineTo(ex+uy*5,ey-ux*5);g.closePath();g.fill();g.stroke();
         if(l.need&&!have(l.need)){const lx=(sx+ex)/2,ly=(sy+ey)/2;g.fillStyle='#1a1008';g.beginPath();g.arc(lx,ly,5.5,0,7);g.fill();g.fillStyle='#e8c070';g.fillRect(lx-2.4,ly-.6,4.8,3.8);g.strokeStyle='#e8c070';g.lineWidth=1.1;g.beginPath();g.arc(lx,ly-1.2,1.9,Math.PI,0);g.stroke()}}continue}
     g.strokeStyle='#2a1606aa';g.lineWidth=5;road(A,B,14);g.stroke();
     g.strokeStyle='#ffe08a';g.lineWidth=2.4;g.setLineDash([7,5]);g.shadowColor='#ffcf6a';g.shadowBlur=6;const mid=road(A,B,14);g.stroke();g.setLineDash([]);g.shadowBlur=0;
@@ -5422,6 +5422,9 @@ async function qmLoad(){if(typeof QMDATA==='undefined')return;const IM={};for(co
 const QMVAR={};
 function qmVar(e){const em=EMODEL[e.t],v=QMVAR[e.t];if(!v||!em||em.m!==QMSWAP[e.t].m)return em;if(e.qv===undefined)e.qv=Math.floor(Math.random()*3);const o=e.qv&&v[e.qv-1];return o&&MD[o.m]?o:em}
 function qmApply(){const on=true;for(const k in QMSWAP){const v=on&&MD[QMSWAP[k].m]?QMSWAP[k]:EMODEL_LQ[k];if(v)EMODEL[k]=v;else delete EMODEL[k]}
+  /* guardians that borrowed an old Quake model which is no longer shipped get a matching new one */
+  const GFIX={g_colossus:'q_PF_Revenant',g_falcon:'q_PF_CrowPriest',g_warden:'q_PF_BoneWarrior',g_frost:'q_PF_SootWraith',g_boss:'q_PF_Revenant'};
+  for(const k in EMODEL){const v=EMODEL[k];if(v&&v.m&&!MD[v.m]){const m=GFIX[k]||(ET[k]&&ET[k].kind==='fly'?'q_PF_SootWraith':'q_PF_BoneWarrior');if(MD[m])EMODEL[k]={m,k:1}}}
   for(const NM of [typeof ENAME!=='undefined'?ENAME:null,typeof BNAME!=='undefined'?BNAME:null])if(NM){NM.spider=on&&MD['q_PF_Scorpion']?'Scorpion':'Spider';NM.guard=on&&MD['q_PF_BoneWarrior']?'Bone warrior':'Temple guard';NM.jackal=on&&MD['q_PF_FireCultist']?'Fire cultist':'Jackal warrior';NM.worm=on&&MD['q_PF_Worm']?'Sandworm':NM.worm;NM.mummy=on&&MD['q_PF_Revenant']?'Revenant':'Mummy'}}
 {const _mt=mdlTex;mdlTex=function(name,tint){const m=MD[name];if(!m||!m.qimg)return _mt(name,tint);if(!m.qtex){if(!m.qimg.complete)return null;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,m.qimg);
   const fl=m.qlin?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,fl);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,fl);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);m.qtex=t}return m.qtex}}

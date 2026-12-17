@@ -5344,17 +5344,18 @@ try{const b=document.createElement('button');b.id='objTap';b.type='button';b.tex
   b.addEventListener('touchstart',tap,{passive:false});b.addEventListener('click',tap);
   HOOK.update.push(()=>{const on=state==='play'&&!!objInfo&&matchMedia('(pointer:coarse)').matches&&!!(typeof BRIEF!=='undefined'&&BRIEF[LVI])&&!G.endless;const d=on?'block':'none';if(b.style.display!==d)b.style.display=d})}catch(_){}
 
-/* Basic kit: wherever you start (a temple, a bonus level, a saved game or straight from the map) you always carry
-   at least the revolver with some bullets; from the third temple on and in every bonus level also the Sun staff;
-   bonus levels add a few scarab bombs. You never face a level with only the axe. */
-HOOK.level.push(lv=>{try{if(!P||lv===7)return;const got=[];
-  const give=(w,ammo,min,name)=>{if(!P.weapons[w]){P.weapons[w]=true;got.push(name)}if((P.ammo[ammo]||0)<min)P.ammo[ammo]=min};
-  give(1,'bullets',30,'revolver');
+/* Starting kit: you always begin a level with the axe in your hand, and carry every weapon you have found so far.
+   You switch weapons yourself (number keys, mouse wheel or the Weapon button). Weapons are found in the temples:
+   the revolver in the Gate of Dawn, the Sun staff in the Sunken Cistern, and so on.
+   Safety net: a bonus level never leaves you with the axe alone; if you have found nothing else, you get the revolver. */
+HOOK.level.push(lv=>{try{if(!P||lv===7)return;
   const bonus=typeof CLASSIC!=='undefined'&&CLASSIC[lv]!=null;
-  if(bonus||(lv!==0&&lv!==1))give(2,'charges',10,'Sun staff');
-  if(bonus)give(3,'bombs',3,'scarab bombs');
-  if(got.length&&P.w===0)try{switchW(P.weapons[2]?2:1)}catch(_){}
-  if(got.length)setTimeout(()=>{if(LVI===lv&&state==='play')say('Your basic kit: '+got.join(', ')+'. Press the number keys (or Weapon) to switch.',4)},2500)}catch(e){console.warn('kit',e)}});
+  if(bonus){const only=!P.weapons.some((w,i)=>w&&i>0);if(only){P.weapons[1]=true;if((P.ammo.bullets||0)<30)P.ammo.bullets=30;setTimeout(()=>{if(LVI===lv&&state==='play')say('You were given a revolver for this bonus level. Press 2 to use it.',4)},2500)}
+    else if(P.weapons[1]&&(P.ammo.bullets||0)<15)P.ammo.bullets=15}
+  P.w=0;
+  const n=P.weapons.filter(Boolean).length;
+  if(!bonus&&n===1&&lv!==0)setTimeout(()=>{if(LVI===lv&&state==='play')say('You only have the axe. The Gate of Dawn holds a revolver.',4)},2500);
+  else if(n>1&&(G.kitTip||0)<3){G.kitTip=(G.kitTip||0)+1;setTimeout(()=>{if(LVI===lv&&state==='play'&&P.w===0)say('You start with the axe. Press the number keys (or Weapon) to change weapon.',3.5)},2500)}}catch(e){console.warn('kit',e)}});
 
 /* ================= The Trial of Set, restructured =================
    Before: each wave dropped every enemy at once, so the arena turned into a random mess of shooting.

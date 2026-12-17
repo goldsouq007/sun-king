@@ -3006,7 +3006,7 @@ arriveLink=function(){if(BRET!=null&&LVI===BRET){BRET=null;const g=L.bonusGate;i
   P.inv=true;setTimeout(()=>{if(P)P.inv=false},2000);say(`Back in the ${LNAMES[LVI]}. ${artCount()} of 5 artefacts.`,3);return true}return _arriveLink()};
 function finishBonus(){const n=LVI,c=CLASSIC[n],first=!G.done[n];sfx.relic();{const i=items.findIndex(it=>it.k===c.art);if(i>=0){try{ITEMS[c.art].fn()}catch(_){}items.splice(i,1)}}
   G.hp=Math.max(P.hp,G.maxhp||100);G.maxhp=P.maxhp;G.ammo={...P.ammo};G.weapons=P.weapons.slice();G.gold=P.gold+(first?100:0);G.fuel=P.fuel||0;G.armor=P.armor||0;G.done[n]=true;
-  if(Object.keys(CLASSIC).every(k=>G.done[k])&&!G.got.allBonus){G.got.allBonus=1;G.maxhp=(G.maxhp||100)+25;G.hp=G.maxhp;setTimeout(()=>say('All six bonus areas cleared! Your life grows by 25.',4),3000)}
+  if(Object.keys(CLASSIC).every(k=>G.done[k])&&!G.got.allBonus){G.got.allBonus=1;G.maxhp=(G.maxhp||100)+25;G.hp=G.maxhp;setTimeout(()=>say('Every bonus area cleared! Your life grows by 25.',4),3000)}
   saveG();BRET=c.par;enterLevel(c.par);if(first)setTimeout(()=>say('Bonus area cleared: +100 gold and full health.',3),2600)}
 // briefings tell you where each artefact is
 for(const i in BONUS_OF){const b=BRIEF[i],c=CLASSIC[BONUS_OF[i]];if(!b)continue;const an={sandals:'Sandals of the Hare',mask:'Breath Mask',eye:'Eye of Horus',sceptre:'Sceptre of Set',knot:'Knot of Isis',rablessing:'Blessing of Ra'}[c.art];
@@ -5461,6 +5461,99 @@ function qmApply(){const on=true;for(const k in QMSWAP){const v=on&&MD[QMSWAP[k]
   const fl=m.qlin?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,fl);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,fl);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);m.qtex=t}return m.qtex}}
 qmLoad().catch(e=>console.warn('qmon',e));
 
+
+/* ================= Seven more bonus levels: one for every temple =================
+   Each temple without a bonus level now hides one, in the style of another classic 3D shooter (our own layouts and
+   art, only the style is a tribute). Find the temple's golden Cartouche, step through its portal, beat the guardian
+   and claim a lasting relic with its own power. Beating every bonus level turns the map arrows red: the road to
+   becoming the Axis of the World. */
+Object.assign(CLASSIC,{
+ 21:{par:8, p:'hx',name:'The Iron Castle',   style:'Wolfenstein 3D',art:'codex',  pool:'water',h:5,a:['Castle gate','Guard post','Cell block','Commander\'s hall']},
+ 22:{par:9, p:'dh',name:'The Blood Crypt',   style:'Blood',         art:'scales', pool:'lava', h:7,a:['Crypt door','Mourners\' walk','Coffin hall','Chapel of bones']},
+ 23:{par:16,p:'',  name:'The Sun Temple',    style:'Exhumed',       art:'capstone',pool:'water',h:8,a:['Temple steps','Pillared walk','Court of the Sun','Sanctum of the Sun']},
+ 24:{par:17,p:'tb',name:'The Fortress of Order',style:'Rise of the Triad',art:'djed',pool:'water',h:9,a:['Fortress gate','Lift hall','Twin ledges','Overseer\'s keep']},
+ 25:{par:18,p:'hx',name:'The Twisting Halls',style:'Hexen II',      art:'thread', pool:'water',h:7,a:['Hall door','First chamber','Star chambers','Inner sanctum']},
+ 26:{par:19,p:'qk',name:'The Sunken Base',   style:'Quake II',      art:'sobekscale',pool:'water',h:7,a:['Hatch','Pump room','Flooded bay','Control room']},
+ 27:{par:20,p:'dk',name:'The Starport',      style:'Dark Forces',   art:'horn',   pool:'water',h:8,a:['Docking bay','Gantry','Launch shaft','Command deck']}});
+for(const k of [21,22,23,24,25,26,27]){const c=CLASSIC[k];if(c.p&&THEMES_CLASSIC[c.p])THEMES[k]={...THEMES_CLASSIC[c.p],name:c.style,p:c.p};BONUS_OF[c.par]=k}
+
+/* ---- the seven relics ---- */
+const RELIC2={codex:['Codex of Thoth','your weapons fire faster'],scales:['Scales of Ma\'at','you start every level with 25 armour'],capstone:['Golden Capstone','you carry half again as much ammunition'],
+  djed:['Djed of Stability','gold from coins and treasure is doubled'],thread:['Thread of Neith','your maximum life rises by 20'],sobekscale:['Scale of Sobek','health pick-ups heal half again as much'],horn:['Horn of Amun','your scarab bombs blast half again as hard']};
+for(const [k,[nm,what]] of Object.entries(RELIC2)){ITEMS[k]={msg:`The ${nm}! From now on ${what}.`,relic:1,fn:()=>{G.have[k]=true;if(k==='thread'){G.maxhp=(G.maxhp||100)+20;P.maxhp+=20;P.hp=Math.min(P.maxhp,P.hp+20)}if(k==='capstone')relicCaps()}}}
+Object.assign(ISPR,{codex:'tome',scales:'armor',capstone:'idol',djed:'coins',thread:'vessel',sobekscale:'health',horn:'bombs'});
+const RCAP0={...CAP};function relicCaps(){for(const k in RCAP0)CAP[k]=Math.round(RCAP0[k]*(G.have&&G.have.capstone?1.5:1))}
+HOOK.level.push(()=>{try{relicCaps();if(G.have&&G.have.scales&&P)P.armor=Math.max(P.armor||0,25)}catch(_){}});
+{const _f=fire;fire=function(){const cd0=P.cd,r=_f.apply(this,arguments);try{if(G.have&&G.have.codex&&P.cd>cd0)P.cd*=.82}catch(_){}return r}}
+for(const k of ['coins','treasure']){const f0=ITEMS[k].fn;ITEMS[k].fn=function(){const g0=P.gold;const r=f0.apply(this,arguments);if(G.have&&G.have.djed&&P.gold>g0)P.gold+=P.gold-g0;return r}}
+{const f0=ITEMS.health.fn;ITEMS.health.fn=function(){const h0=P.hp,r=f0.apply(this,arguments);if(G.have&&G.have.sobekscale&&P.hp>h0)P.hp=Math.min(P.maxhp,P.hp+Math.round((P.hp-h0)*.5));return r}}
+{const _ex=explode;explode=function(s){if(s&&s.from==='p'&&G.have&&G.have.horn&&s.dmg)s={...s,dmg:s.dmg*1.5,splash:(s.splash||2)*1.15};return _ex.call(this,s)}}
+
+/* ---- seven new layouts (the middle section; the entry and the prize hall are shared) ---- */
+Object.assign(CLBUILD,{
+ // Wolfenstein: a castle of square rooms off a corridor ring, one push wall hides the armoury
+ w3(L,c){room(L,11,3,22,20,0,5,{ft:T.floor});walls(L,10,2,23,21,T.hiero);area(L,11,3,22,20,c.a[2]);
+   for(const [x1,y1,x2,y2] of [[13,5,14,9],[19,5,20,9],[13,14,14,18],[19,14,20,18],[16,7,17,16]])solid(L,x1,y1,x2,y2,T.frieze);
+   push(L,16,7,0,5,T.frieze);room(L,16,8,17,9,0,5,{ft:T.gold});area(L,16,8,17,9,'Hidden armoury');I(L,'armor',16.5,8.5);I(L,'ammo',17,9);
+   lever(L,21.5,3.25,'cx');I(L,'health',11.5,19.5);I(L,'coins',21.5,19.5);
+   clFoes(L,[['guard',12,4],['guard',21,10],['guard',15,19],['jackal',18,12],['guard',12,13],['jackal',21,17]])},
+ // Blood: a crypt of coffins either side of a fire trench, two narrow bridges
+ bl(L,c){room(L,11,3,22,20,0,7,{ft:T.dark});walls(L,10,2,23,21,T.hiero);area(L,11,3,22,20,c.a[2]);
+   room(L,11,10,22,13,-.6,7,{lava:true});room(L,13,10,13,13,0,7,{ft:T.slab});room(L,20,10,20,13,0,7,{ft:T.slab});room(L,11,11,12,12,0,7,{ft:T.slab});room(L,21,11,22,12,0,7,{ft:T.slab});
+   for(const y of [4,6,15,17])for(const x of [12,15,18])solid(L,x,y,x+1,y,T.frieze);
+   lever(L,16.5,3.25,'cx');I(L,'orb',21.5,4);I(L,'health',11.5,19.5);
+   clFoes(L,[['mummy',14,5],['mummy',19,16],['wraith',16,18],['skull',21,7],['mummy',12,17],['skull',17,14.5]])},
+ // Exhumed: a stepped pyramid rising in a sunlit court; the switch waits on its summit
+ ex(L,c){room(L,11,3,22,20,0,9,{ft:T.sandfloor||T.floor,sky:true});walls(L,10,2,23,21,T.sand);area(L,11,3,22,20,c.a[2]);
+   for(const [i,f] of [[0,.45],[1,.9],[2,1.35],[3,1.8]])room(L,13+i,5+i,20-i,18-i,f,9,{ft:i===3?T.gold:T.slab,sky:true});
+   for(const [x,y] of [[12,4],[21,4],[12,19],[21,19]])solid(L,x,y,x,y,T.hiero);
+   lever(L,16.5,3.25,'cx');I(L,'treasure',16.5,11.5);I(L,'orb',17,12);I(L,'health',11.5,11.5);
+   clFoes(L,[['spider',12,8],['spider',21,15],['cobra',14,6],['cobra',19,17],['scarab',12,16],['jackal',17,13]])},
+ // Rise of the Triad: two high ledges reached by lifts, a bridge between them holds the switch
+ rt(L,c){room(L,11,3,22,20,0,9,{ft:T.floor});walls(L,10,2,23,21,T.hiero);area(L,11,3,22,20,c.a[2]);
+   room(L,11,3,13,9,2.4,9,{ft:T.slab});room(L,11,14,13,20,2.4,9,{ft:T.slab});room(L,20,3,22,9,2.4,9,{ft:T.slab});room(L,20,14,22,20,2.4,9,{ft:T.slab});room(L,14,3,19,4,2.4,9,{ft:T.gold});area(L,14,3,19,4,'High bridge');
+   lift(L,14,18,14,19,0,2.4,0);lift(L,19,5,19,6,0,2.4,.5);
+   lever(L,16.5,3.25,'cx');I(L,'armor',12,4);I(L,'ammo',21,4);I(L,'health',16.5,12);
+   clFoes(L,[['jackal',12,10],['jackal',21,14],['guard',16,9],['wasp',16,15],['guard',12,18],['jackal',21,6]])},
+ // Hexen II: three sealed chambers linked only by teleport stars
+ h2(L,c){room(L,11,3,22,20,0,7,{ft:T.floor});walls(L,10,2,23,21,T.hiero);area(L,11,3,22,20,c.a[1]);
+   solid(L,11,8,22,8,T.hiero);solid(L,11,15,22,15,T.hiero);room(L,11,3,22,7,0,7,{ft:T.gold});area(L,11,3,22,7,c.a[2]);room(L,11,16,22,20,0,7,{ft:T.slab});area(L,11,16,22,20,'Lower chamber');
+   tele(L,21,12,12.5,18.5,0);tele(L,21,18,12.5,5.5,0);L.steles=[{x:6.5,y:9.4,msg:'A plaque: "Three halls, two stars. The switch rests in the last."'}];
+   lever(L,16.5,3.25,'cx');I(L,'orb',20,5);I(L,'health',20,17);
+   clFoes(L,[['ghost',14,11],['wraith',18,13],['ghost',15,18],['wasp',19,19],['ghost',14,5],['wraith',19,6]])},
+ // Quake II: a flooded bay; the control switch is on an island reached by stepping stones
+ q2(L,c){room(L,11,3,22,20,0,7,{ft:T.floor});walls(L,10,2,23,21,T.hiero);area(L,11,3,22,20,c.a[2]);
+   pool(L,11,6,22,20,-1.6,-.25);for(const [x,y] of [[11,11],[13,9],[15,7],[17,9],[19,11]])room(L,x,y,x+1,y+1,0,7,{ft:T.slab});
+   room(L,11,3,22,5,0,7,{ft:T.gold});area(L,11,3,22,5,'Control room');
+   lever(L,16.5,3.25,'cx');I(L,'armor',21.5,4);I(L,'orb',12,4);
+   clFoes(L,[['eel',14,15],['eel',19,17],['guard',16,4],['jackal',20,4],['wasp',16,12],['guard',12,4]])},
+ // Dark Forces: a launch shaft crossed by zig-zag gantries
+ df(L,c){room(L,11,3,22,20,-9,8,{ft:T.dark});walls(L,10,2,23,21,T.hiero);area(L,11,3,22,20,c.a[2]);
+   const g=[[11,11,14,12],[13,7,14,12],[13,7,19,8],[18,7,19,15],[18,14,22,15],[20,3,21,15],[15,3,21,4],[20,11,22,12]];for(const [x1,y1,x2,y2] of g)room(L,x1,y1,x2,y2,0,8,{ft:T.slab});
+   lever(L,16.5,3.25,'cx');I(L,'ammo',21,14.5);I(L,'health',13.5,7.5);
+   clFoes(L,[['guard',13.5,10],['jackal',16,7.5],['guard',18.5,11],['wasp',16,12],['jackal',20.5,9],['guard',17,3.5]])}});
+const P2={21:'w3',22:'bl',23:'ex',24:'rt',25:'h2',26:'q2',27:'df'};
+for(const k in P2){LEVELS[k]=()=>{const c=CLASSIC[k];const L=clBase(+k,11);CLBUILD[P2[k]](L,c);if(!L.steles)L.steles=[{x:6.5,y:9.4,msg:`A plaque: "${c.name}". Find the switch that opens the far gate; the prize waits beyond.`}];return L};LNAMES[k]=CLASSIC[k].name;SHARDS[k]=[]}
+
+/* ---- seven new guardians ---- */
+Object.assign(GUARDS,{
+ 21:{k:'g_gaoler',base:'guard',name:'The Iron Gaoler',hp:460,sz:1.9,x:{ranged:'fireball',rate:1.3,sp:1.2},tint:[[30,30,40],[110,110,130],[220,200,90]],tip:'Fires in bursts. Use the room corners to break his aim.'},
+ 22:{k:'g_cryptlord',base:'mummy',name:'The Crypt Lord',hp:520,sz:2,x:{},tint:[[40,10,10],[120,40,30],[230,180,120]],tip:'Slow but crushing. Keep your distance and keep firing.'},
+ 23:{k:'g_sunscorp',base:'spider',name:'The Sun Scorpion',hp:480,sz:1.5,x:{},tint:[[60,30,10],[200,140,40],[255,220,120]],tip:'Fast and low. Jump its charge and strike its back.'},
+ 24:{k:'g_overseer',base:'jackal',name:'The High Overseer',hp:440,sz:1.8,x:{rate:1.1},tint:[[30,20,10],[160,60,30],[255,200,90]],tip:'Throws fire constantly. Strafe and close in between volleys.'},
+ 25:{k:'g_shade',base:'wraith',name:'The Shade of Chaos',hp:400,sz:1.9,x:{lightOnly:0,ranged:'venom',rate:1.3},tint:[[10,10,20],[70,60,110],[200,180,255]],tip:'Fades in and out. Light reveals it.'},
+ 26:{k:'g_strider',base:'sobek',name:'The Deep Strider',hp:520,sz:1.6,x:{},tint:[[10,30,20],[60,120,90],[200,230,200]],tip:'Charges from the water. Stay on high ground.'},
+ 27:{k:'g_sentinel',base:'guard',name:'The Iron Sentinel',hp:500,sz:2,x:{ranged:'fireball',rate:1.2,sp:1.1},tint:[[20,20,30],[100,110,130],[255,90,60]],tip:'Heavily armoured. Bombs work best.'}});
+for(const n of [21,22,23,24,25,26,27]){const g=GUARDS[n],b=ET[g.base];
+  ET[g.k]={...b,...g.x,hp:g.hp,sz:g.sz,boss:g.name,guardian:+n,pain:.08,mass:1500};ENAME[g.k]=g.name;if(typeof BNAME!=='undefined')BNAME[g.k]=g.name;
+  if(EMODEL[g.base]){EMODEL[g.k]={...EMODEL[g.base],tint:g.k,k:(EMODEL[g.base].k||1)};TINTS[g.k]=g.tint}
+  if(typeof QMSWAP!=='undefined'&&QMSWAP[g.base])QMSWAP[g.k]={...QMSWAP[g.base]};
+  if(typeof MODELS!=='undefined'&&MODELS[g.base])MODELS[g.k]=MODELS[g.base];
+  const vb={guard:'jackal',anubis:'jackal',sobek:'jackal'}[g.base]||g.base;
+  for(const f of ['','0','1','2','3']){if(S[vb+f]!=null)S[g.k+f]=S[vb+f];if(SP[vb+f])SP[g.k+f]=SP[vb+f]}
+  BEST.push([g.k,g.name,`Guardian of ${CLASSIC[n].name}, the ${CLASSIC[n].style}-style bonus area.`,g.tip])}
+/* briefings for the parent temples mention the new bonus area */
+for(const k of [21,22,23,24,25,26,27]){const c=CLASSIC[k],b=BRIEF[c.par];if(b)b.seek=(b.seek?b.seek+'. ':'')+`Bonus area: find the golden Cartouche to open the portal to ${c.name} (${c.style} style). Prize: the ${RELIC2[c.art][0]}`}
 
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing

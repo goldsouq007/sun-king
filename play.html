@@ -5937,6 +5937,10 @@ try{ITEMS.feather.msg="Feather of Ma'at: hold jump in the air to glide";ITEMS.sa
 function relicSpot(k){try{const it=items.find(i=>i.k===k);if(it){const a=areaAt(it.x,it.y);if(a)return 'in the '+a;const ns=it.y<L.H/3?'north':it.y>L.H*2/3?'south':'',ew=it.x<L.W/3?'west':it.x>L.W*2/3?'east':'';return (ns||ew)?`in the ${ns}${ns&&ew?'-':''}${ew} part`:'in the middle of the temple'}
   if(k==='mask')return 'beat the Serpent Queen';return ''}catch(e){return ''}}
 
+// a relic the main route needs: in the Gate of Dawn the way to the altar climbs the Great Hall ledge, which takes the Sandals
+const RELICREQ={0:'sandals'};
+try{BRIEF[0].goal='Find the blue key, open the blue door in the Great Hall and take the Sandals of the Hare, jump up the high ledge, then reach the altar.'}catch(e){}
+
 /* ===== linear unlocking, as in Exhumed: temples open one at a time along the sun's path =====
    Cleared temples stay open to revisit. The next temple on the path is open. The rest are locked until you get there.
    Passages into a locked temple wait too. Relics arrive before you need them:
@@ -6030,7 +6034,7 @@ const TFSVG={
  paint:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="18" cy="19" r="3.5" fill="currentColor"/><path d="M12 33l8-9 6 6 5-4 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
  engine:'<svg viewBox="0 0 48 48"><path d="M8 33V20h14v13M22 26h14l4 7H8M12 20v-6h6v6M28 26v-6h6v6M26 13c2-3 6-3 7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="32" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'};
 const TFLABEL={bkey:'Blue key',gkey:'Gold key',altar:'Altar',shard:'Sun Shards',idol:'Golden idol',vessel:'Life Vessel',cartouche:'Cartouche',paint:'Paintings',engine:'Engine shed'};
-function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','altar'],a=R.filter(r=>P.includes(r[3])),b=R.filter(r=>!P.includes(r[3]));return (a.length?'<div class="tfh">To progress</div>'+tfTiles(a,bonus):'')+(b.length?'<div class="tfh">To find <i>optional extras</i></div>'+tfTiles(b,bonus):'')}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','altar'];const req=typeof RELICREQ!=='undefined'&&RELICREQ[LVI];if(req)P.splice(1,0,req);const a=R.filter(r=>P.includes(r[3])).sort((x,y)=>P.indexOf(x[3])-P.indexOf(y[3])),b=R.filter(r=>!P.includes(r[3]));return (a.length?'<div class="tfh">To progress</div>'+tfTiles(a,bonus):'')+(b.length?'<div class="tfh">To find <i>optional extras</i></div>'+tfTiles(b,bonus):'')}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   return '<div class="tfg">'+R.map(([t,a,b,k])=>{const done=a>=b,frac=Math.max(0,Math.min(1,a/b)),ph=typeof OBJPHOTO!=='undefined'&&OBJPHOTO[k];
     const icon=ph?`<img src="${ph}" alt="">`:(TFSVG[k]||TFSVG.shard);let lab=TFLABEL[k]||(typeof RELICN!=='undefined'&&RELICN[k])||t;if(k==='altar'&&bonus)lab='Guardian';
     const sub=/ · /.test(t)?t.split(' · ').slice(1).join(' · '):(typeof RELICN!=='undefined'&&RELICN[k]?'relic':'');

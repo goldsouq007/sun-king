@@ -5789,6 +5789,35 @@ const _dwv=drawWeaponV;drawWeaponV=function(){if(WP3.ready&&WP3.on&&SET.models)r
 WP3.draw=draw;WP3.anim=anim;
 })();
 
+/* ===== named saves: give each of the 3 save slots a name, shown on the slot and on Continue ===== */
+(function(){
+const KEY='tomb3d.names';
+const names=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}};
+const setName=(n,v)=>{const o=names();v=(v||'').trim().slice(0,24);if(v)o[n]=v;else delete o[n];try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+window.slotName=n=>names()[n]||'';
+try{SAVEKEYS.push(KEY)}catch(e){}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// the name box sits under the slot buttons
+const row=$('slotRow');if(!row)return;
+const box=document.createElement('div');box.className='row';box.style.cssText='gap:6px;justify-content:center;align-items:center;margin:4px 0 2px';
+box.innerHTML='<label for="slotNm" style="color:var(--dim);font-size:13px">Name this save:</label><input id="slotNm" maxlength="24" placeholder="e.g. Thomas" autocomplete="off" style="font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid #6a5634;background:#1a140c;color:#f0d49a;width:12em">';
+row.after(box);const inp=$('slotNm');
+inp.addEventListener('input',()=>{setName(SLOT,inp.value);paint()});
+inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur()});
+function paint(){for(const b of row.querySelectorAll('[data-slot]')){const n=+b.dataset.slot,nm=slotName(n);if(b.firstChild&&b.firstChild.nodeType===3)b.firstChild.textContent=nm||('Slot '+n)}
+  const nm=slotName(SLOT),c=$('tcont');if(c)c.textContent=nm?'Continue: '+nm:'Continue';if(document.activeElement!==inp)inp.value=nm}
+const _ds=drawSlots;drawSlots=function(){_ds();try{paint()}catch(e){}};
+try{paint()}catch(e){}
+// on the front cover: the name on the Continue button, and a box to name or rename the save
+const cp=$('cProg');if(cp&&typeof showCover==='function'){const cb=document.createElement('div');cb.style.cssText='margin:6px 0 2px;display:flex;gap:6px;justify-content:center;align-items:center';
+  cb.innerHTML='<label for="coverNm" style="color:#c9b48a;font-size:13px">Save name:</label><input id="coverNm" maxlength="24" placeholder="type a name" autocomplete="off" style="font:inherit;font-size:14px;padding:5px 9px;border-radius:8px;border:1px solid #6a5634;background:#1a140c;color:#f0d49a;width:10em">';
+  cp.after(cb);const ci=$('coverNm');['click','pointerdown','touchstart','mousedown'].forEach(ev=>ci.addEventListener(ev,e=>e.stopPropagation()));
+  ci.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ci.blur()});
+  const cv=()=>{let has=false;try{has=hasSave()}catch(e){}cb.style.display=has?'flex':'none';const nm=slotName(SLOT);if(has)$('cPlay').textContent=nm?'Continue: '+nm:'Continue journey';if(document.activeElement!==ci)ci.value=nm};
+  ci.addEventListener('input',()=>{setName(SLOT,ci.value);cv();paint()});
+  const _sc=showCover;showCover=function(){_sc();try{cv()}catch(e){}};try{cv()}catch(e){}}
+})();
+
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing
    lines across the temple's grid of walls and pillars (four slightly different start points per torch,

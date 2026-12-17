@@ -86,8 +86,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .tb.aim{right:23%;bottom:62%;background:#ff3a2a44}.tb.aim.on{background:#ff3a2aaa}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style>html:not(.booted) body>*:not(#boot){visibility:hidden!important}#boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0e0904;color:#e8c070;font:600 18px Georgia,serif;z-index:9999;text-align:center}#boot i{font:14px system-ui;color:#a8957a;font-style:normal}#boot b{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#fff4c0,#ffb020 60%,#ff8a10);box-shadow:0 0 30px 8px #ffb02066;animation:bootP 1.6s ease-in-out infinite}@keyframes bootP{50%{transform:scale(1.12)}}html.booted #boot{display:none}#rotHint{display:none}@media (orientation:portrait) and (max-width:700px) and (pointer:coarse){html.booted #rotHint{display:block;position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:9000;background:#140e07ee;border:1px solid #c9a050;border-radius:20px;padding:10px 18px;color:#f0d49a;font:600 16px system-ui;white-space:nowrap;box-shadow:0 4px 16px #000a}}</style>
 </head>
-<body>
+<body><div id="rotHint">↻ Turn your phone sideways for the best view</div><div id="boot"><b></b>Tomb of the Sun King<i>Loading the valley… this can take a few seconds on a phone</i></div>
 <div class="stage"><div class="frame" id="frame">
   <canvas id="sky" width="320" height="200"></canvas>
   <canvas id="gl" width="480" height="300" aria-label="First-person 3D view of the tomb"></canvas>
@@ -6202,6 +6203,8 @@ try{const g=$('sGlow');if(g&&!$('sLook')){const lab=document.createElement('labe
  const d=drawDecorHi;drawDecorHi=function(){try{d()}finally{for(const f of HOOK.decor)try{f()}catch(e){}}};
  const b=drawBeams;drawBeams=function(){try{b()}finally{for(const f of HOOK.additive)try{f()}catch(e){}}};
  const l=loadLevel;loadLevel=function(...a){const r=l(...a);for(const f of HOOK.level)try{f(a[0])}catch(e){}return r}}
+
+try{document.documentElement.classList.add('booted')}catch(e){}
 
 
 </script>

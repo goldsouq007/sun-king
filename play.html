@@ -5555,6 +5555,236 @@ for(const n of [21,22,23,24,25,26,27]){const g=GUARDS[n],b=ET[g.base];
 /* briefings for the parent temples mention the new bonus area */
 for(const k of [21,22,23,24,25,26,27]){const c=CLASSIC[k],b=BRIEF[c.par];if(b)b.seek=(b.seek?b.seek+'. ':'')+`Bonus area: find the golden Cartouche to open the portal to ${c.name} (${c.style} style). Prize: the ${RELIC2[c.art][0]}`}
 
+/* ===== first-person weapons: original hand-built 3D models that match each weapon's name =====
+   War axe (bronze epsilon axe), Shotgun (twin bronze barrels, gold bands), Sun staff (sun disc between cobras),
+   Scarab bombs (lapis scarab), Flame cannon (bronze lion-mouth cannon with oil jar), Ring of Ra (gold sun ring),
+   Manacle (gold cuff, chain and blue fire). Everything is built from code at start-up; nothing is copied. */
+const WP3={ready:false,parts:null,tex:null,on:true};
+(function(){
+const TS=64,AC=8,AW=TS*AC;
+const MT={gold:0,bronze:1,wood:2,leather:3,linen:4,skin:5,lapis:6,faience:7,iron:8,glyph:9,sun:10,fire:11,magic:12,carnelian:13,ebony:14,bone:15,bore:16,nail:17,obsid:18};
+const GLOW=new Set([MT.sun,MT.fire,MT.magic]);
+const SPEC={0:1,1:.7,6:.6,7:.5,8:.5,9:.9,13:.7,14:.4,18:.8,17:.3};
+/* ---------- textures ---------- */
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function atlas(){const c=document.createElement('canvas');c.width=c.height=AW;const g=c.getContext('2d'),R=rng(7);
+  const tile=(i,fn)=>{const x=(i%AC)*TS,y=(i/AC|0)*TS;g.save();g.beginPath();g.rect(x,y,TS,TS);g.clip();g.translate(x,y);fn();g.restore()};
+  const grad=(stops,vert=true)=>{const l=vert?g.createLinearGradient(0,0,0,TS):g.createLinearGradient(0,0,TS,0);stops.forEach((s,i)=>l.addColorStop(i/(stops.length-1),s));g.fillStyle=l;g.fillRect(0,0,TS,TS)};
+  const speck=(n,cols,sz=1.5)=>{for(let k=0;k<n;k++){g.fillStyle=cols[R()*cols.length|0];g.globalAlpha=.25+R()*.5;g.fillRect(R()*TS,R()*TS,sz*(.5+R()),sz*(.5+R()))}g.globalAlpha=1};
+  const lines=(n,col,a,horiz=true,w=1)=>{g.strokeStyle=col;g.lineWidth=w;for(let k=0;k<n;k++){g.globalAlpha=a*(.4+R()*.6);g.beginPath();const p=R()*TS;if(horiz){g.moveTo(0,p);g.lineTo(TS,p+(R()-.5)*3)}else{g.moveTo(p,0);g.lineTo(p+(R()-.5)*3,TS)}g.stroke()}g.globalAlpha=1};
+  tile(MT.gold,()=>{grad(['#a8741c','#f6d270','#fff2c0','#e2b54a','#9a6a18','#e8c060']);lines(40,'#fff8d8',.25);lines(20,'#7a5010',.2);speck(30,['#fff6d0','#8a5a10'])});
+  tile(MT.bronze,()=>{grad(['#6a3e16','#b98044','#e0a868','#9a6430','#5a3412']);lines(30,'#f0c080',.15);speck(14,['#3a5a40','#2a1808'],1.2)});
+  tile(MT.wood,()=>{g.fillStyle='#4a2812';g.fillRect(0,0,TS,TS);for(let k=0;k<26;k++){g.strokeStyle=R()<.5?'#2a1608':'#6a3c1c';g.globalAlpha=.5;g.lineWidth=1+R()*1.5;g.beginPath();const x=R()*TS;g.moveTo(x,0);for(let y=0;y<=TS;y+=8)g.lineTo(x+Math.sin(y*.15+k)*2.5,y);g.stroke()}g.globalAlpha=1;speck(20,['#1a0c04'])});
+  tile(MT.leather,()=>{g.fillStyle='#5a3216';g.fillRect(0,0,TS,TS);for(let k=-TS;k<TS*2;k+=9){g.fillStyle='#7a4a24';g.beginPath();g.moveTo(k,0);g.lineTo(k+6,0);g.lineTo(k+6-TS*.5,TS);g.lineTo(k-TS*.5,TS);g.fill();g.fillStyle='#2a1406';g.fillRect(0,0,0,0)}lines(12,'#2a1406',.4,false);speck(40,['#2a1406','#8a5a30'])});
+  tile(MT.linen,()=>{g.fillStyle='#d6c8a6';g.fillRect(0,0,TS,TS);for(let k=-TS;k<TS*2;k+=7){g.strokeStyle='#a89670';g.globalAlpha=.7;g.lineWidth=1.2;g.beginPath();g.moveTo(k,0);g.lineTo(k-TS*.35,TS);g.stroke()}g.globalAlpha=1;lines(30,'#f0e6cc',.3);speck(40,['#9a8a64','#efe4c8'])});
+  tile(MT.skin,()=>{grad(['#9a6440','#c08a5e','#b47a50','#a06a44']);speck(120,['#8a5434','#d09a6c','#a86c48'],1.2)});
+  tile(MT.lapis,()=>{g.fillStyle='#1c3a92';g.fillRect(0,0,TS,TS);speck(80,['#0e2060','#2a52c0','#122a70'],4);speck(40,['#ffe080','#f0c040'],1)});
+  tile(MT.faience,()=>{grad(['#1f8a86','#4fd0c0','#2aa8a0','#1a7a78']);speck(50,['#0f5a58','#9af0e0'],2)});
+  tile(MT.iron,()=>{grad(['#2a2a30','#4a4a54','#34343c']);lines(30,'#6a6a78',.25);speck(50,['#1a1a1e','#5a4a3a'])});
+  tile(MT.glyph,()=>{grad(['#b8841c','#f6d270','#e2b54a','#a8741c']);g.fillStyle='#4a2c08';g.globalAlpha=.85;
+    for(let k=0;k<4;k++){const x=4+k*15;const s=k%4;g.beginPath();if(s===0){g.arc(x+5,16,3.5,0,7);g.fill();g.fillRect(x+4,19,2,10);g.fillRect(x+1,22,8,2)}else if(s===1){g.ellipse(x+5,22,5,2.6,0,0,7);g.fill();g.fillRect(x+4,24,2,6)}else if(s===2){for(let w=0;w<3;w++){g.fillRect(x,14+w*5,10,1.6)}}else{g.moveTo(x,30);g.lineTo(x+5,14);g.lineTo(x+10,30);g.fill()}}
+    for(let k=0;k<4;k++){const x=4+k*15;g.fillRect(x,40+(k%2)*4,10,2);g.beginPath();g.arc(x+5,50,3,0,7);g.fill()}g.fillRect(0,6,TS,1.5);g.fillRect(0,58,TS,1.5);g.globalAlpha=1});
+  tile(MT.sun,()=>{const l=g.createRadialGradient(TS/2,TS/2,2,TS/2,TS/2,TS*.7);l.addColorStop(0,'#fffbe0');l.addColorStop(.5,'#ffd84a');l.addColorStop(1,'#ff9a20');g.fillStyle=l;g.fillRect(0,0,TS,TS)});
+  tile(MT.fire,()=>{grad(['#fff2a0','#ffb030','#ff6a10','#ffcc40']);speck(60,['#fff8d0','#ff4a08'],3)});
+  tile(MT.magic,()=>{grad(['#e8ffff','#70d8ff','#3a90ff','#a0f0ff']);speck(50,['#ffffff','#2a60ff'],3)});
+  tile(MT.carnelian,()=>{grad(['#7a1a08','#d04a20','#a02a10']);speck(30,['#ff9a70','#5a0a00'],2)});
+  tile(MT.ebony,()=>{g.fillStyle='#1c130c';g.fillRect(0,0,TS,TS);lines(20,'#3a2a1c',.6,false);g.fillStyle='#e2b54a';for(let k=6;k<TS;k+=14)g.fillRect(0,k,TS,1.6)});
+  tile(MT.bone,()=>{grad(['#d8ccaa','#efe6cc','#c8b894']);speck(40,['#a89870'])});
+  tile(MT.bore,()=>{g.fillStyle='#060404';g.fillRect(0,0,TS,TS)});
+  tile(MT.nail,()=>{grad(['#c49070','#e0b090','#b88060'])});
+  tile(MT.obsid,()=>{grad(['#0c0a10','#2a2434','#0e0c14']);speck(20,['#6a5a8a'])});
+  return c}
+/* ---------- mesh kit ---------- */
+const uvT=(m,u,v)=>{const tx=m%AC,ty=m/AC|0,cl=x=>Math.max(0,Math.min(1,x));return[(tx*TS+3+cl(u)*(TS-6))/AW,(ty*TS+3+cl(v)*(TS-6))/AW]};
+function Mx(){return{p:[],t:[],m:[],ix:[]}}
+const V=(o,x,y,z,m,u,v)=>{o.p.push(x,y,z);o.t.push(...uvT(m,u,v));o.m.push(m);return o.p.length/3-1};
+const T=(o,a,b,c)=>o.ix.push(a,b,c);
+function lathe(o,prof,n,m,cap0=true,cap1=true,sx=1,sz=1,arc=Math.PI*2){const b=o.p.length/3,H=prof.length,y0=prof[0][1],y1=prof[H-1][1];
+  for(let j=0;j<H;j++)for(let i=0;i<=n;i++){const a=i/n*arc;V(o,Math.cos(a)*prof[j][0]*sx,prof[j][1],Math.sin(a)*prof[j][0]*sz,m,i/n,(prof[j][1]-y0)/((y1-y0)||1))}
+  for(let j=0;j<H-1;j++)for(let i=0;i<n;i++){const a=b+j*(n+1)+i,c=a+n+1;T(o,a,c,a+1);T(o,a+1,c,c+1)}
+  if(cap0&&prof[0][0]>0){const ct=V(o,0,y0,0,m,.5,.5);for(let i=0;i<n;i++)T(o,ct,b+i+1,b+i)}
+  if(cap1&&prof[H-1][0]>0){const r=b+(H-1)*(n+1),ct=V(o,0,y1,0,m,.5,.5);for(let i=0;i<n;i++)T(o,ct,r+i,r+i+1)}return o}
+function box(o,w,h,d,m){const x=w/2,y=h/2,z=d/2;const F=(a,b,c,e)=>{const i=[a,b,c,e].map((p,k)=>V(o,p[0],p[1],p[2],m,[0,1,1,0][k],[0,0,1,1][k]));T(o,i[0],i[1],i[2]);T(o,i[0],i[2],i[3])};
+  F([-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]);F([x,-y,-z],[-x,-y,-z],[-x,y,-z],[x,y,-z]);F([x,-y,z],[x,-y,-z],[x,y,-z],[x,y,z]);F([-x,-y,-z],[-x,-y,z],[-x,y,z],[-x,y,-z]);F([-x,y,z],[x,y,z],[x,y,-z],[-x,y,-z]);F([-x,-y,-z],[x,-y,-z],[x,-y,z],[-x,-y,z]);return o}
+function torus(o,R,r,nR,nr,m,a0=0,a1=Math.PI*2,caps=false){const b=o.p.length/3;
+  for(let i=0;i<=nR;i++){const a=a0+(a1-a0)*i/nR,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<=nr;j++){const q=j/nr*Math.PI*2;const rr=R+Math.cos(q)*r;V(o,ca*rr,Math.sin(q)*r,sa*rr,m,i/nR,j/nr)}}
+  for(let i=0;i<nR;i++)for(let j=0;j<nr;j++){const a=b+i*(nr+1)+j,c=a+nr+1;T(o,a,a+1,c);T(o,a+1,c+1,c)}
+  if(caps){for(const [i,s] of [[0,1],[nR,-1]]){const a=a0+(a1-a0)*i/nR,ct=V(o,Math.cos(a)*R,0,Math.sin(a)*R,m,.5,.5);for(let j=0;j<nr;j++){const p=b+i*(nr+1)+j;if(s>0)T(o,ct,p+1,p);else T(o,ct,p,p+1)}}}return o}
+function tube(o,pts,rad,nr,m,cap=true){const b=o.p.length/3,N=pts.length;let nrm=null;
+  for(let k=0;k<N;k++){const p=pts[k],q=pts[Math.min(N-1,k+1)],s=pts[Math.max(0,k-1)];let t=[q[0]-s[0],q[1]-s[1],q[2]-s[2]];const tl=Math.hypot(...t)||1;t=t.map(v=>v/tl);
+    if(!nrm)nrm=Math.abs(t[1])<.9?[0,1,0]:[1,0,0];const dt=nrm[0]*t[0]+nrm[1]*t[1]+nrm[2]*t[2];let u=[nrm[0]-t[0]*dt,nrm[1]-t[1]*dt,nrm[2]-t[2]*dt];const ul=Math.hypot(...u)||1;u=u.map(v=>v/ul);nrm=u;
+    const w=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]];const r=typeof rad==='function'?rad(k/(N-1)):rad;
+    for(let j=0;j<=nr;j++){const a=j/nr*Math.PI*2,c=Math.cos(a)*r,s2=Math.sin(a)*r;V(o,p[0]+u[0]*c+w[0]*s2,p[1]+u[1]*c+w[1]*s2,p[2]+u[2]*c+w[2]*s2,m,j/nr,k/(N-1))}}
+  for(let k=0;k<N-1;k++)for(let j=0;j<nr;j++){const a=b+k*(nr+1)+j,c=a+nr+1;T(o,a,c,a+1);T(o,a+1,c,c+1)}
+  if(cap){const e=pts[N-1],ce=V(o,e[0],e[1],e[2],m,.5,.5),r0=b+(N-1)*(nr+1);for(let j=0;j<nr;j++)T(o,ce,r0+j,r0+j+1);const s=pts[0],cs=V(o,s[0],s[1],s[2],m,.5,.5);for(let j=0;j<nr;j++)T(o,cs,b+j+1,b+j)}return o}
+function earcut(P){const n=P.length;let A=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const id=[...Array(n).keys()];if(A<0)id.reverse();const out=[];
+  const ins=(p,a,b,c)=>{const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);const l1=((b[1]-c[1])*(p[0]-c[0])+(c[0]-b[0])*(p[1]-c[1]))/d,l2=((c[1]-a[1])*(p[0]-c[0])+(a[0]-c[0])*(p[1]-c[1]))/d;return l1>1e-6&&l2>1e-6&&1-l1-l2>1e-6};
+  let g=0;while(id.length>3&&g++<4000){let cut=false;for(let i=0;i<id.length;i++){const i0=id[(i+id.length-1)%id.length],i1=id[i],i2=id[(i+1)%id.length],a=P[i0],b=P[i1],c=P[i2];
+    if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=1e-9)continue;let ok=true;for(const j of id){if(j===i0||j===i1||j===i2)continue;if(ins(P[j],a,b,c)){ok=false;break}}if(!ok)continue;out.push(i0,i1,i2);id.splice(i,1);cut=true;break}if(!cut)break}
+  if(id.length===3)out.push(...id);return out}
+// a flat shape in the x-y plane, thickness th(x,y) either side of z=0: thin edges give a bevel
+function extrude(o,P,th,m){const n=P.length,tri=earcut(P);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  const U=p=>(p[0]-x0)/((x1-x0)||1),W=p=>(p[1]-y0)/((y1-y0)||1);
+  const f=P.map(p=>V(o,p[0],p[1],th(p[0],p[1]),m,U(p),W(p))),b=P.map(p=>V(o,p[0],p[1],-th(p[0],p[1]),m,U(p),W(p)));
+  for(let k=0;k<tri.length;k+=3){T(o,f[tri[k]],f[tri[k+1]],f[tri[k+2]]);T(o,b[tri[k]],b[tri[k+2]],b[tri[k+1]])}
+  let A=0;for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];A+=a[0]*c[1]-c[0]*a[1]}
+  for(let i=0;i<n;i++){const j=(i+1)%n,a=P[i],c=P[j],ta=th(...a),tc=th(...c);const q=[V(o,a[0],a[1],ta,m,i/n,0),V(o,c[0],c[1],tc,m,j/n,0),V(o,c[0],c[1],-tc,m,j/n,1),V(o,a[0],a[1],-ta,m,i/n,1)];
+    if(A>0){T(o,q[0],q[3],q[2]);T(o,q[0],q[2],q[1])}else{T(o,q[0],q[1],q[2]);T(o,q[0],q[2],q[3])}}return o}
+// put a piece somewhere: build it into a fresh mesh, then move it with a matrix
+function put(o,Mm,fn){const s=Mx();fn(s);const b=o.p.length/3;for(let i=0;i<s.p.length;i+=3){const x=s.p[i],y=s.p[i+1],z=s.p[i+2];o.p.push(Mm[0]*x+Mm[4]*y+Mm[8]*z+Mm[12],Mm[1]*x+Mm[5]*y+Mm[9]*z+Mm[13],Mm[2]*x+Mm[6]*y+Mm[10]*z+Mm[14])}
+  o.t.push(...s.t);o.m.push(...s.m);for(const i of s.ix)o.ix.push(i+b);return o}
+// flatten to triangles with smooth normals (shared vertices) for drawing
+function bake(o){const nv=o.p.length/3,N=new Float32Array(nv*3);for(let k=0;k<o.ix.length;k+=3){const a=o.ix[k]*3,b=o.ix[k+1]*3,c=o.ix[k+2]*3;const ux=o.p[b]-o.p[a],uy=o.p[b+1]-o.p[a+1],uz=o.p[b+2]-o.p[a+2],vx=o.p[c]-o.p[a],vy=o.p[c+1]-o.p[a+1],vz=o.p[c+2]-o.p[a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const p of [a,b,c]){N[p]+=nx;N[p+1]+=ny;N[p+2]+=nz}}
+  for(let i=0;i<nv;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l}
+  const n=o.ix.length,p=new Float32Array(n*3),nn=new Float32Array(n*3),uv=new Float32Array(n*2),g=new Uint8Array(n),sp=new Float32Array(n);
+  for(let k=0;k<n;k++){const v=o.ix[k];p.set(o.p.slice(v*3,v*3+3),k*3);nn[k*3]=N[v*3];nn[k*3+1]=N[v*3+1];nn[k*3+2]=N[v*3+2];uv[k*2]=o.t[v*2];uv[k*2+1]=o.t[v*2+1];g[k]=GLOW.has(o.m[v])?1:0;sp[k]=SPEC[o.m[v]]||0}
+  return{p,n:nn,uv,g,sp,len:n}}
+const R=M.rx,Ry=M.ry,Rz=M.rz,Tr=M.t,S=M.s,C=(...a)=>chain(...a);
+/* ---------- hands (Quake-sized units: a hand is about 4 across) ---------- */
+// a right fist round a grip along y; back of the hand toward +x, knuckles forward
+function fist(o,rg,mat=MT.skin){
+  put(o,C(Tr(rg+1.15,0,-.35)),s=>lathe(s,[[0,-2.1],[1.5,-2.05],[1.75,-1],[1.8,0],[1.75,1],[1.5,2.05],[0,2.1]],10,mat,true,true,.75,1.25));
+  const ys=[1.55,.52,-.52,-1.5],ends=[3.95,3.9,3.85,3.7];
+  ys.forEach((y,k)=>{const Rr=rg+.62;const pts=[];for(let i=0;i<=8;i++){const a=-.25+(ends[k]+.25)*i/8;pts.push([Math.cos(a)*Rr,y,Math.sin(a)*Rr])}put(o,M.id(),s=>tube(s,pts,k===3?.46:.53,7,mat));
+    put(o,Tr(Math.cos(ends[k])*Rr,y,Math.sin(ends[k])*Rr),s=>lathe(s,[[0,-.5],[.42,-.38],[.5,0],[.42,.38],[0,.5]],6,MT.nail))});
+  // thumb from the heel of the hand, round the back of the grip and over the fingers
+  const tp=[];for(let i=0;i<=8;i++){const a=.2-i*.5;tp.push([Math.cos(a)*(rg+.65),2.35+i*.02-(i>5?(i-5)*.25:0),Math.sin(a)*(rg+.65)])}put(o,M.id(),s=>tube(s,tp,.58,7,mat));
+  wrist(o,C(Tr(rg+1.1,-1.7,-.6),R(.6),Rz(-.28)));return o}
+// forearm going down and back off-screen, linen-wrapped wrist and a gold bracer
+function wrist(o,Mm){put(o,Mm,s=>{lathe(s,[[1.55,0],[1.7,-3],[2,-12],[2.3,-22]],12,MT.skin,false,false,1,.8);lathe(s,[[1.62,-.2],[1.78,-1],[1.82,-2.6],[1.7,-3.2]],12,MT.linen,false,false,1,.82);
+  lathe(s,[[1.85,-4.6],[2.02,-4.9],[2.05,-6.6],[1.9,-6.9]],12,MT.gold,false,false,1,.82);lathe(s,[[2.04,-5.3],[2.1,-5.5],[2.1,-6],[2.04,-6.2]],12,MT.lapis,false,false,1,.84)})}
+// an open right hand, palm up, fingers slightly curled (for things that sit on the palm)
+function palmUp(o){put(o,M.id(),s=>lathe(s,[[0,-.8],[1.9,-.7],[2.2,0],[1.9,.7],[0,.8]],10,MT.skin,true,true,1.05,1.25));
+  for(let k=0;k<4;k++){const x=-1.5+k*1.0,pts=[];for(let i=0;i<=5;i++){const a=i/5*1.2;pts.push([x,.1+Math.sin(a)*1.4*(1-k*.08),2.1+Math.sin(a+.4)*2.2*(1-k*.1)-.2])}put(o,M.id(),s=>tube(s,pts,.48-k*.03,6,MT.skin))}
+  const tp=[[-2,0,0],[-2.8,.4,.8],[-3.3,1,1.6],[-3.4,1.6,2.1]];put(o,M.id(),s=>tube(s,tp,.56,6,MT.skin));
+  wrist(o,C(Tr(.2,-.3,-1.9),R(.45),Rz(-.3)));return o}
+// an open hand, palm forward, fingers up and spread (for the manacle's blast)
+function openHand(o){put(o,M.id(),s=>lathe(s,[[0,-2],[1.6,-1.9],[1.9,0],[1.7,1.9],[0,2]],10,MT.skin,true,true,1.15,.55));
+  for(let k=0;k<4;k++){const x=-1.5+k*1.0,sp=(k-1.5)*.12,pts=[];for(let i=0;i<=4;i++)pts.push([x+sp*i*1.2,1.8+i*(1.05-Math.abs(k-1.3)*.08),.15+i*i*.06]);put(o,M.id(),s=>tube(s,pts,.47-(k===3?.05:0),6,MT.skin))}
+  put(o,M.id(),s=>tube(s,[[-1.8,-.6,.2],[-2.7,.2,.5],[-3.3,1,.8],[-3.6,1.7,1]],.55,6,MT.skin));
+  wrist(o,C(Tr(0,-1.9,-.2),R(-.5)));return o}
+/* ---------- the seven weapons; each returns {parts:[{mesh,key}],pos,rot} ---------- */
+function axe(){const haft=Mx(),head=Mx(),hand=Mx();
+  lathe(haft,[[0,-9],[1.05,-9],[1.2,-8.2],[.95,-7.6],[.88,-4],[.85,8],[.8,15.6],[0,15.8]],10,MT.wood);
+  put(haft,Tr(0,-8.9,0),s=>lathe(s,[[0,-.9],[1.35,-.7],[1.4,.3],[1.1,.8],[0,.9]],10,MT.gold));
+  for(const y of [-6.5,-5.6,-4.7])put(haft,Tr(0,y,0),s=>lathe(s,[[.92,-.3],[1.02,0],[.92,.3]],10,MT.gold,false,false));
+  // epsilon blade: a deep crescent in bronze, three tangs bound to the haft with leather
+  const P=[];const cx=2.2;for(let i=0;i<=20;i++){const a=-1.25+2.5*i/20;P.push([cx+Math.cos(a)*7.4,11+Math.sin(a)*6.4])}
+  P.push([cx+2.2,16.6],[1.1,15.4],[1.1,13.8],[cx+1.9,13.2],[cx+1.9,11.9],[1.1,11.6],[1.1,10.4],[cx+1.9,9.8],[cx+1.9,8.5],[1.1,7.6],[1.1,6],[cx+2.2,5.2]);
+  put(head,Ry(-Math.PI/2),s=>extrude(s,P.reverse(),(x,y)=>{const d=Math.hypot(x-cx,(y-11)/.86);return Math.max(.08,.55-Math.max(0,d-5)*.28)},MT.bronze));
+  put(head,Ry(-Math.PI/2),s=>{for(const y of [6.5,12.6])for(let k=0;k<3;k++)put(s,Tr(0,y-.6+k*.6,0),q=>torus(q,1.0,.26,10,5,MT.leather))});
+  put(head,C(Ry(-Math.PI/2),Tr(cx+5.4,11,.56)),s=>lathe(s,[[0,-.15],[.9,-.1],[.95,0],[.9,.1],[0,.15]],10,MT.gold));
+  put(head,C(Ry(-Math.PI/2),Tr(cx+5.4,11,.66),R(Math.PI/2)),s=>lathe(s,[[0,-.1],[.5,0],[0,.12]],10,MT.carnelian));
+  put(head,C(Ry(-Math.PI/2),Tr(cx+5.4,11,-.56),R(Math.PI)),s=>lathe(s,[[0,-.15],[.9,-.1],[.95,0],[.9,.1],[0,.15]],10,MT.gold));
+  fist(hand,.9);return{parts:[[haft,'w'],[head,'w'],[hand,'h']],pos:[.55,-.5,26],rot:[-.15,-.95,.12]}}
+function shotgun(){const gun=Mx(),hand=Mx(),fl=Mx();
+  for(const x of [-1.05,1.05]){put(gun,C(Tr(x,0,-2),R(Math.PI/2)),s=>lathe(s,[[1.15,0],[1.15,22],[1.3,22.3],[1.3,24],[1.0,24.2]],12,MT.bronze,true,false));
+    put(gun,C(Tr(x,0,22.1),R(Math.PI/2)),s=>lathe(s,[[.72,0],[.72,.2]],10,MT.bore,false,true));
+    for(const z of [4,11,18])put(gun,C(Tr(x,0,z),R(Math.PI/2)),s=>lathe(s,[[1.2,0],[1.32,.2],[1.32,1.2],[1.2,1.4]],12,MT.glyph,false,false))}
+  put(gun,Tr(0,1.05,20),s=>lathe(s,[[0,0],[.35,.1],[.3,.9],[.55,1.2],[.3,1.5],[0,1.55]],6,MT.gold));
+  put(gun,Tr(0,-.9,-3.6),s=>box(s,3.2,2.1,3.6,MT.bronze));put(gun,Tr(0,-.9,-3.6),s=>box(s,3.3,.6,3.0,MT.glyph));
+  put(gun,C(Tr(1.76,-.5,-3.6),Ry(Math.PI/2),S(.7)),s=>{lathe(s,[[0,-.12],[1.1,-.1],[1.2,0],[1.1,.1],[0,.12]],12,MT.gold);put(s,Tr(0,0,0),q=>lathe(q,[[0,.08],[.6,.15],[0,.3]],10,MT.lapis))});
+  // fore-end and stock in dark wood
+  put(gun,Tr(0,-1.55,7),s=>box(s,1.7,1.1,9,MT.wood));
+  put(gun,C(Tr(0,-1.2,-5.2),R(.85)),s=>lathe(s,[[1.3,0],[1.5,-3],[1.8,-7],[1.9,-9]],10,MT.wood,true,true,1,1.25));
+  put(gun,C(Tr(0,-1.2,-5.2),R(.85)),s=>lathe(s,[[1.4,-.2],[1.55,-.6],[1.55,-1.2],[1.4,-1.6]],10,MT.gold,false,false,1,1.25));
+  put(gun,Tr(0,-2.6,-2.8),s=>torus(s,1.0,.18,10,5,MT.gold,0,Math.PI));
+  put(gun,C(Tr(0,-4.1,-6.8),R(-.95)),s=>lathe(s,[[0,-3],[1.15,-3],[1.2,2.4],[0,2.6]],10,MT.wood));put(hand,C(Tr(0,-4.1,-6.8),R(-.95)),s=>fist(s,1.15));
+  put(fl,Tr(0,0,25),s=>{for(let k=0;k<6;k++){const a=k/6*Math.PI*2;put(s,C(Rz(a),R(Math.PI/2)),q=>extrude(q,[[0,-.6],[3.8,0],[0,.6],[-.4,0]],()=>.05,MT.sun))}lathe(s,[[0,-.5],[1.9,0],[1.6,1.2],[0,4]],8,MT.sun)});
+  return{parts:[[gun,'w'],[hand,'w'],[fl,'f']],pos:[.2,-.3,17],rot:[-.1,-.08,0]}}
+function staff(){const st=Mx(),disc=Mx(),hand=Mx();
+  lathe(st,[[0,-16],[.75,-16],[.8,0],[.75,9],[.95,9.5],[0,9.6]],10,MT.ebony);
+  for(const y of [-15.5,-3,2.5,8.3])put(st,Tr(0,y,0),s=>lathe(s,[[.82,-.4],[.98,-.2],[.98,.2],[.82,.4]],10,MT.gold,false,false));
+  // a lotus capital holding the disc
+  put(st,Tr(0,9.3,0),s=>{lathe(s,[[.9,0],[1.6,.9],[2.5,2.2],[2.1,2.4],[1.0,1.2]],12,MT.faience,false,false);for(let k=0;k<8;k++)put(s,C(Ry(k/8*Math.PI*2),Tr(2.1,1.6,0),Rz(-.55)),q=>lathe(q,[[0,0],[.45,.6],[.3,1.5],[0,1.9]],5,MT.gold,false,false,1,.4))});
+  // cobra horns and the two uraeus serpents
+  put(disc,Tr(0,15.3,0),s=>{torus(s,4.1,.55,22,8,MT.gold);put(s,R(Math.PI/2),q=>lathe(q,[[0,-.4],[3.7,-.3],[3.9,0],[3.7,.3],[0,.4]],20,MT.sun))});
+  put(st,Tr(0,11.4,0),s=>{const h=[];for(let i=0;i<=10;i++){const a=-Math.PI*.5+i/10*Math.PI*1.25;h.push([Math.cos(a)*5.2,3.6+Math.sin(a)*5.6,0])}tube(s,h,u=>.55*(1-u*.7),6,MT.bone);const h2=h.map(p=>[-p[0],p[1],0]);tube(s,h2,u=>.55*(1-u*.7),6,MT.bone)});
+  for(const sx of [-1,1]){const pts=[];for(let i=0;i<=10;i++){const u=i/10;pts.push([sx*(2.6+Math.sin(u*5)*.4),11+u*6,.9+Math.sin(u*Math.PI)*.8])}
+    put(st,M.id(),s=>{tube(s,pts,u=>.42+Math.sin(u*Math.PI)*.15,6,MT.gold);const e=pts[10];put(s,C(Tr(e[0],e[1]+.4,e[2]+.2),R(.5)),q=>lathe(q,[[0,-.6],[.95,-.2],[.9,.4],[0,.9]],8,MT.lapis,true,true,1,.45))})}
+  fist(hand,.82);return{parts:[[st,'w'],[disc,'d'],[hand,'h']],pos:[.58,-.55,34],rot:[-.12,-.2,.1]}}
+function scarab(){const bug=Mx(),hand=Mx();
+  put(bug,Tr(0,1.1,0),s=>{lathe(s,[[0,-1.2],[1.6,-1.0],[2.4,0],[2.3,.9],[1.5,1.6],[0,1.8]],14,MT.lapis,true,true,1,1.25);
+    put(s,Tr(0,.1,0),q=>torus(q,2.38,.16,20,4,MT.gold));put(s,C(Tr(0,1.75,-.2),Rz(Math.PI/2)),q=>lathe(q,[[0,-.12],[.12,0],[0,.12]],4,MT.gold));
+    put(s,Tr(0,1.2,-.4),q=>box(q,.25,1.0,4.6,MT.gold));
+    put(s,Tr(0,.3,3.2),q=>lathe(q,[[0,-.6],[1.1,-.4],[1.3,.2],[.9,.7],[0,.8]],10,MT.gold,true,true,1.2,.9));
+    for(let k=0;k<5;k++){const a=-.9+k*.45;put(s,C(Tr(Math.cos(a)*1.05,.75,3.9+Math.sin(a)*.2),R(.2)),q=>box(q,.22,.5,.9,MT.gold))}
+    for(const sx of [-1,1])for(let k=0;k<3;k++){const z=1.5-k*1.6;put(s,M.id(),q=>tube(q,[[sx*1.8,-.3,z],[sx*3,-.4,z+.3*(1-k)],[sx*3.3,-1,z+.5*(1-k)]],.2,4,MT.gold))}
+    put(s,C(Tr(0,-.9,-2.8),R(-1.2)),q=>tube(q,[[0,0,0],[0,.2,-1],[.2,.8,-1.6],[0,1.4,-1.8]],.14,4,MT.linen));put(s,Tr(0,.9,-4.8),q=>lathe(q,[[0,-.4],[.35,0],[0,.5]],6,MT.fire))});
+  palmUp(hand);return{parts:[[bug,'b'],[hand,'w']],pos:[.4,-.42,19],rot:[.4,-.35,.1]}}
+function flamer(){const gun=Mx(),hand=Mx(),fl=Mx();
+  put(gun,R(Math.PI/2),s=>{lathe(s,[[1.7,-6],[2.0,-5],[1.9,4],[1.6,10],[1.7,14],[2.3,16.5],[3.1,18.2],[2.6,18.4],[1.5,17]],14,MT.bronze,true,false);
+    for(const y of [-4,2,9])put(s,Tr(0,y,0),q=>lathe(q,[[1.95,-.6],[2.2,-.4],[2.2,.5],[1.95,.7]],14,MT.glyph,false,false));
+    put(s,Tr(0,18.2,0),q=>lathe(q,[[2.65,0],[1.4,-.1],[.6,-1.2]],12,MT.bore,false,false))});
+  // the lion's face on the muzzle: brow, eyes and mane plates
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2;put(gun,C(Tr(0,0,16.4),Rz(a),Tr(0,2.6,0),R(-.9)),s=>extrude(s,[[-.9,0],[.9,0],[0,2.2]],()=>.18,MT.gold))}
+  // the oil jar underneath, like a canopic jar, with a jackal stopper
+  put(gun,Tr(0,-4.6,2),s=>{lathe(s,[[0,-3.4],[1.4,-3.4],[2.3,-1.8],[2.5,.4],[1.9,1.8],[1.1,2.2],[0,2.3]],14,MT.faience);put(s,Tr(0,-.6,0),q=>torus(q,2.48,.18,20,4,MT.gold));put(s,Tr(0,2.2,0),q=>lathe(q,[[0,0],[1.2,0],[1.3,.6],[.9,1.6],[0,1.8]],10,MT.obsid))});
+  put(gun,C(Tr(0,-2.2,2),R(Math.PI/2)),s=>lathe(s,[[.5,-.4],[.5,.4]],8,MT.gold,false,false));
+  put(gun,C(Tr(0,-4.3,-7.6),R(-.85)),s=>lathe(s,[[0,-2.6],[1.0,-2.6],[1.05,2.6],[0,2.8]],10,MT.ebony));put(gun,C(Tr(0,-1.9,-7.2)),s=>box(s,1.6,1.6,2.4,MT.bronze));
+  put(hand,C(Tr(0,-4.3,-7.6),R(-.85)),s=>fist(s,1.0));
+  put(fl,Tr(0,0,18),s=>lathe(s,[[0,0],[1.3,.6],[1.8,3],[1.2,6],[0,9]],10,MT.fire));
+  return{parts:[[gun,'w'],[hand,'w'],[fl,'f']],pos:[.3,-.34,19],rot:[.06,-.18,-.04]}}
+function ringRa(){const ring=Mx(),hand=Mx();
+  put(ring,Tr(0,3.4,0),s=>{put(s,R(Math.PI/2),q=>{torus(q,2.6,.55,26,8,MT.gold);torus(q,1.7,.3,22,6,MT.glyph)});
+    for(let k=0;k<12;k++){const a=k/12*Math.PI*2;put(s,C(Rz(a),Tr(0,3.1,0)),q=>extrude(q,[[-.55,0],[.55,0],[0,k%2?1.4:2.2]],(x,y)=>.22-y*.06,MT.gold))}
+    put(s,R(Math.PI/2),q=>lathe(q,[[0,-.18],[1.45,-.12],[1.5,0],[1.45,.12],[0,.18]],18,MT.sun))});
+  palmUp(hand);return{parts:[[ring,'r'],[hand,'w']],pos:[.4,-.42,19],rot:[.4,-.35,.1]}}
+function manacle(){const hand=Mx(),cuff=Mx(),chain=Mx(),orb=Mx();
+  fist(hand,.45);
+  put(cuff,C(Tr(1.6,-3.1,-1.7),R(-.95),Rz(-.28),Tr(0,-2.6,0)),s=>{lathe(s,[[2.25,0],[2.5,-.3],[2.55,-3.4],[2.25,-3.7]],16,MT.gold,false,false,1,.75);lathe(s,[[2.1,0],[2.1,-3.7]],16,MT.bore,false,false,1,.72);
+    for(const y of [-.8,-2.9])put(s,Tr(0,y,0),q=>lathe(q,[[2.5,-.25],[2.62,0],[2.5,.25]],16,MT.lapis,false,false,1,.77));
+    put(s,C(Tr(0,-1.85,-1.95),R(Math.PI/2)),q=>lathe(q,[[0,-.2],[.8,-.1],[.85,.1],[0,.3]],10,MT.carnelian));put(s,C(Tr(0,-3.3,1.9)),q=>torus(q,.55,.2,10,5,MT.iron))});
+  for(let k=0;k<6;k++)put(chain,C(Tr(0,-k*1.3,0),Ry(k%2?Math.PI/2:0)),s=>{const o=Mx();torus(o,.6,.2,10,5,MT.iron);put(s,S(1,1,1.45),q=>{q.p.push(...o.p);q.t.push(...o.t);q.m.push(...o.m);q.ix.push(...o.ix)})});
+  put(orb,Tr(-.3,.2,3.4),s=>{lathe(s,[[0,-1.3],[1,-.9],[1.3,0],[1,.9],[0,1.3]],10,MT.magic)});
+  return{parts:[[hand,'w'],[cuff,'w'],[chain,'c'],[orb,'o']],pos:[.48,-.22,25],rot:[-.25,-.6,.1]}}
+/* ---------- build, draw ---------- */
+function build(){const defs=[axe,shotgun,staff,scarab,flamer,ringRa,manacle];WP3.parts=defs.map(f=>{const d=f();d.parts=d.parts.map(([m,k])=>({k,b:bake(m)}));return d})}
+let TX=null;
+function tex(){if(TX)return TX;const c=atlas();TX=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,TX);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);WP3.atlas=c;return TX}
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+// per weapon: a matrix for each part key, from the time since the last shot and whether fire is held
+function anim(w,k,t,held,seq){const id=M.id();
+  if(w===0){if(k==='h'||k==='w'){const s=t/.42;if(s>=1)return id;const back=seq%2;const wind=ease(s/.22),strike=ease((s-.22)/.3),ret=ease((s-.62)/.38);const a=-.55*wind*(1-strike)+1.45*strike*(1-ret);
+      return C(Tr((back?-6:-3)*Math.sin(Math.min(1,s*1.6)*Math.PI)*(1-ret),-2*strike*(1-ret),3*strike*(1-ret)),R(a),Rz((back?-.6:.35)*strike*(1-ret)))}}
+  if(w===1){const kk=Math.exp(-t*14);if(k==='f')return t<.07?C(Tr(-1.05+(seq%2)*2.1,0,0),S(1+Math.random()*.4)):null;return C(Tr(0,kk*.8,-kk*3.2),R(-kk*.32))}
+  if(w===2){const kk=Math.exp(-t*9);const base=C(Tr(0,0,kk*4.5),R(kk*.25));if(k==='d')return C(base,Tr(0,15.3,0),Rz(time*.8),S(1+.06*Math.sin(time*5)+kk*.25),Tr(0,-15.3,0));return base}
+  if(w===3||w===5){const s=t/.6;if(k==='b'||k==='r'){if(w===3&&!(P.ammo.bombs>0))return null;if(w===5&&!(P.ammo.rings>0))return null;
+      const spin=w===5?C(Tr(0,3.4,0),Ry(time*1.6),Tr(0,-3.4,0)):id;if(s>=1)return C(Tr(0,Math.sin(time*2)*.25,0),spin);if(s<.33)return null;const u=ease((s-.33)/.5);return C(Tr(0,-6*(1-u),0),spin)}
+    if(s>=1)return id;const back=ease(s/.18),fwd=ease((s-.18)/.2),ret=ease((s-.45)/.5);return C(Tr(0,3*back*(1-fwd)-2*fwd*(1-ret),-5*back*(1-fwd)+9*fwd*(1-ret)),R(-.6*back*(1-fwd)+.7*fwd*(1-ret)))}
+  if(w===4){const on=held&&hasAmmo(4);const j=on?(Math.random()-.5)*.25:0;const base=C(Tr(j,j*.5,on?-.8:0));
+    if(k==='f'){const s=on?1+Math.random()*.6:.22+Math.sin(time*13)*.04;return C(base,Tr(0,0,18),S(on?1.1:.35,on?1.1:.35,s),Tr(0,0,-18))}return base}
+  if(w===6){const kk=Math.exp(-t*8),fire=held&&hasAmmo(6);const base=C(Tr(0,kk*1,kk*5),R(-kk*.3));
+    if(k==='c')return C(base,Tr(2.6,-7.2,-3.4),Rz(Math.sin(time*2.3)*.25),R(Math.sin(time*1.7)*.2));
+    if(k==='o'){const s=(fire?1.4:.75)+Math.sin(time*9)*.12+kk*.8;return C(base,Tr(-.3,.2,3.4),S(s,s,s),Ry(time*3),Tr(.3,-.2,-3.4))}return base}
+  return id}
+const LDc=(()=>{const v=[-.45,.75,-.5],l=Math.hypot(...v);return v.map(x=>x/l)})();
+let BUF=new Float32Array(0);
+function draw(){if(!WP3.parts||!SET.models||P.swimHide)return false;const w=WP3.parts[P.w];if(!w)return false;
+  const moving=Math.hypot(P.vx||0,P.vy||0)>.6&&P.onGround,bx=moving?Math.sin(P.bob*.5)*1.2:0,by=moving?Math.abs(Math.cos(P.bob*.5))*1.1:0;
+  const t=P.wf?P.wf.t:9,seq=P.wf?P.wf.seq:0,held=firing||keys[SET.keys.fire]||padFire;
+  const lower=(P.kick>.5&&t>.6?(P.kick-.5)*16:0);// lowered while switching weapons
+  const sxv=1/Math.tan(curFov()*Math.PI/360),pz=w.pos[2],px=w.pos[0]*pz/sxv,py=w.pos[1]*pz*RH/(RW*sxv);
+  const VM=C(Tr(px+bx+(P.swx||0),py-by-(P.swy||0)-(P.landT||0)*9-lower+(P.swim?-2+Math.sin(time*2):0),pz),R(w.rot[0]),Ry(w.rot[1]),Rz(w.rot[2]));
+  const WV=C(Tr(P.x,P.eyeZ,P.y),Ry(Math.PI/2-P.a),R(-P.pitch),S(-QU,QU,QU));// x mirrored so +x is to the right
+  const q=cell(P.x,P.y),L0=Math.min(1.5,q.light*1.1+.32+(P.flash>0?.7:0)+(P.fury>0?.25:0));
+  let need=0;for(const p of w.parts)need+=p.b.len*7;if(BUF.length<need)BUF=new Float32Array(need*1.3|0);let o=0;
+  for(const p of w.parts){const A=anim(P.w,p.k,t,held,seq);if(!A)continue;const Lm=M.mul(VM,A),F=M.mul(WV,Lm),b=p.b;
+    for(let i=0;i<b.len;i++){const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
+      BUF[o]=F[0]*x+F[4]*y+F[8]*z+F[12];BUF[o+1]=F[1]*x+F[5]*y+F[9]*z+F[13];BUF[o+2]=F[2]*x+F[6]*y+F[10]*z+F[14];BUF[o+3]=b.uv[i*2];BUF[o+4]=b.uv[i*2+1];BUF[o+5]=0;
+      if(b.g[i]){BUF[o+6]=2.1}else{const nx=b.n[i*3],ny=b.n[i*3+1],nz=b.n[i*3+2];let ex=Lm[0]*nx+Lm[4]*ny+Lm[8]*nz,ey=Lm[1]*nx+Lm[5]*ny+Lm[9]*nz,ez=Lm[2]*nx+Lm[6]*ny+Lm[10]*nz;const l=Math.hypot(ex,ey,ez)||1;ex/=l;ey/=l;ez/=l;
+        const cx=Lm[0]*x+Lm[4]*y+Lm[8]*z+Lm[12],cy=Lm[1]*x+Lm[5]*y+Lm[9]*z+Lm[13],cz=Lm[2]*x+Lm[6]*y+Lm[10]*z+Lm[14],cl=Math.hypot(cx,cy,cz)||1,vx=-cx/cl,vy=-cy/cl,vz=-cz/cl;
+        const d=ex*LDc[0]+ey*LDc[1]+ez*LDc[2],hx=LDc[0]+vx,hy=LDc[1]+vy,hz=LDc[2]+vz,hl=Math.hypot(hx,hy,hz)||1,sp=Math.pow(Math.max(0,(ex*hx+ey*hy+ez*hz)/hl),22)*b.sp[i]*.9,rim=Math.pow(1-Math.abs(ex*vx+ey*vy+ez*vz),3)*.18;
+        BUF[o+6]=Math.min(1.6,L0*(.3+.55*Math.max(0,d)+rim)+sp*Math.min(1,L0+.2))}o+=7}}
+  gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1i(LOC.uMode,6);gl.uniform1f(LOC.uFog,0);gl.bindTexture(gl.TEXTURE_2D,tex());drawArr(BUF.subarray(0,o));return true}
+try{build();WP3.ready=true}catch(e){console.warn('weapons3d build failed',e)}
+const _rvw=renderViewWeapon;renderViewWeapon=function(){if(WP3.ready&&WP3.on){try{if(draw())return}catch(e){console.warn(e);WP3.on=false}}return _rvw()};
+const _dwv=drawWeaponV;drawWeaponV=function(){if(WP3.ready&&WP3.on&&SET.models)return;return _dwv()};
+WP3.draw=draw;WP3.anim=anim;
+})();
+
 /* ================= Torch shadows =================
    When a temple loads, every torch works out which floor and wall points it can actually see, tracing
    lines across the temple's grid of walls and pillars (four slightly different start points per torch,

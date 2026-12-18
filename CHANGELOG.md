@@ -4,6 +4,11 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.5, 19 December 2026
+- Temple maps remember what you explored, between visits
+- On the temple map, things you found show in colour with a tick; things seen but not found are grey
+- New Road to the Axis page on the valley map: every temple, bonus level and power, and what is still needed
+
 ## Version 1.4, 19 December 2026
 - Temples cleared before this version come back fully cleared
 - Going back to a cleared temple: monsters you killed and places you walked stay clear, the boss never returns, and your keys stay with you; unexplored parts still hold monsters

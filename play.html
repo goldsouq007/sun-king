@@ -5843,42 +5843,6 @@ const ITEMINFO={health:'Life blood · +25 life',vessel:'Life Vessel · +20 maxim
       try{if(typeof los2==='function'&&!los2(P.x,P.y,it.x,it.y))continue}catch(e){}best=it;bd=d}
     if(best){el.textContent=ITEMINFO[best.k];el.style.opacity=1}else el.style.opacity=0})})();
 
-/* ===== milestone checkpoints, and a level-clear page that shows what's done and what's left ===== */
-(function(){let sig='',lv=-1;
-  const now=()=>{if(!L||!P)return'';const k=P.keys||{},g=G.have||{};return [k.blue?1:0,k.gold?1:0,Object.keys(g).filter(x=>g[x]).length,ents.filter(e=>e.dead&&ET[e.t]&&(ET[e.t].boss||ET[e.t].guardian)).length].join()};
-  HOOK.update.push(dt=>{if(state!=='play'||!L||L.bonus||G.endless||LVI===6||LVI===7)return;const s=now();
-    if(lv!==LVI){lv=LVI;sig=s;return}if(s===sig)return;
-    if(!P.onGround||P.under)return; // wait until standing somewhere safe
-    sig=s;P.check={s:null,x:P.x,y:P.y,z:P.z,a:P.a,hp:Math.max(P.hp,60),ammo:{...P.ammo},keys:{...P.keys}};
-    setTimeout(()=>{try{quickSave(true)}catch(e){}},300);setTimeout(()=>say('Checkpoint: if you fall, you rise here',2.2),1600)})})();
-{const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);try{
-  let box=$('tallyLeft');if(!box){box=document.createElement('div');box.id='tallyLeft';box.style.cssText='display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:640px;font-size:14px;text-align:left';$('tallyNote').before(box);
-    const t=$('tally');t.style.overflowY='auto';const cs=document.createElement('style');cs.textContent='@media (max-height:520px){#tally h1{margin:4px 0!important}#tallyRows>*{padding-top:1px!important;padding-bottom:1px!important;font-size:14px!important}#tallyLeft{font-size:13px!important}#tally .go{margin-top:4px!important}#tallyRows>:nth-child(n+5){display:none!important}#tallyLeft>div:last-child{display:none}}';document.head.appendChild(cs)}
-  const R=(window.tfRows&&window.tfRows())||[],done=[],left=[];
-  for(const [txt,a,b] of R)(a>=b?done:left).push(b>1?`${txt} ${a}/${b}`:txt);
-  const st=L.stat||{},sg=P.secretsGot||0;if(st.secrets)(sg>=st.secrets?done:left).push(`Secret areas ${sg}/${st.secrets}`);
-  const col=(h,a,c)=>`<div style="min-width:180px"><b style="color:${c}">${h}</b>${a.length?a.map(x=>`<div>${x}</div>`).join(''):'<div style="opacity:.6">Nothing</div>'}</div>`;
-  box.innerHTML=col('✓ You did',done,'#9fdc7a')+col('Still left here',left,'#f0b04a')+(left.length?`<div style="width:100%;text-align:center;opacity:.8;font-size:13px">Come back any time from the valley map to finish these.</div>`:'')}catch(e){console.warn('tl',e)}return r}}
-/* a cleared temple remembers you: what you killed and where you walked stays clear; unexplored parts keep their monsters; the boss never returns */
-const MEM={k:()=>SK('mem'),get(){try{return JSON.parse(localStorage.getItem(this.k())||'{}')}catch(e){return{}}},put(m){try{localStorage.setItem(this.k(),JSON.stringify(m))}catch(e){}}};
-let memAlive=null,memSlow=0,memLv=-1,memVis=null,memDead=null,memT=0;
-const memSave=()=>{if(memLv<0||!memVis)return;const m=MEM.get();let s='';for(let i=0;i<memVis.length;i++)s+=memVis[i]?'1':'0';m[memLv]={v:s.replace(/0+$/,''),d:[...memDead],z:1};MEM.put(m)};
-HOOK.level.push(lv=>{try{memSave();memLv=-1;if(!L||L.bonus||G.endless||lv===6||lv===7)return;
-  ents.forEach((e,i)=>e._i=i);memAlive=null;memLv=lv;memVis=new Uint8Array(L.W*L.H);memDead=new Set();
-  let old=MEM.get()[lv];if(old&&!old.z&&G.done&&G.done[lv])old=null;/* a record from the first version did not keep earlier clearing */if(old){for(let i=0;i<old.v.length;i++)if(old.v[i]==='1')memVis[i]=1;(old.d||[]).forEach(i=>memDead.add(i))}
-  if(!G.done||!G.done[lv])return;            // only once the temple has been cleared
-  const near=(x,y)=>{const cx=Math.floor(x),cy=Math.floor(y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Y=cy+dy;if(X>=0&&Y>=0&&X<L.W&&Y<L.H&&memVis[Y*L.W+X])return true}return false};
-  let gone=0;ents=ents.filter(e=>{const t=ET[e.t];if(!t||t.prop||e.t==='ladder')return true;
-    if(!old||t.boss||t.guardian||memDead.has(e._i)||near(e.x,e.y)){if(e._i!=null)memDead.add(e._i);gone++;return false}return true});// no record (cleared before this was added): treat it all as cleared
-  for(let i=0;i<L.cells.length;i++){const c=L.cells[i];if(c.amb&&memVis[i])c.amb.done=true}
-  const n=k=>items.some(i=>i.k===k);if(n('bkey')){P.keys.blue=true;items=items.filter(i=>i.k!=='bkey')}if(n('gkey')){P.keys.gold=true;items=items.filter(i=>i.k!=='gkey')}
-  setTimeout(()=>{if(state==='play')say('The way you cleared stays clear. Unexplored places still hold danger',3.2)},2500)}catch(e){console.warn('mem',e)}});
-HOOK.update.push(dt=>{if(memLv!==LVI||!memVis||state!=='play')return;const cx=Math.floor(P.x),cy=Math.floor(P.y);if(cx>=0&&cy>=0&&cx<L.W&&cy<L.H)memVis[cy*L.W+cx]=1;
-  memT-=dt;if(memT>0)return;memT=.25;const here=new Set();for(const e of ents)if(e._i!=null){if(e.dead)memDead.add(e._i);else here.add(e._i)}
-  if(memAlive)for(const i of memAlive)if(!here.has(i))memDead.add(i);memAlive=here;memSlow-=.25;if(memSlow<=0){memSlow=3;memSave()}});
-addEventListener('pagehide',()=>{try{for(const e of ents)if(e.dead&&e._i!=null)memDead&&memDead.add(e._i);memSave()}catch(_){}});
-{const _ql=quickLoad;quickLoad=function(){const r=_ql.apply(this,arguments);try{if(G.done&&G.done[LVI]&&memDead&&memLv===LVI)ents=ents.filter(e=>{const t=ET[e.t];return !t||t.prop||e.t==='ladder'||!(t.boss||t.guardian||memDead.has(e._i))})}catch(e){}return r}}
-
 /* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
    Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.
    Then rebirth: the sun rises again in the Sanctum of Ra. Each temple's sky, fog and light follow its hour. */
@@ -6103,10 +6067,10 @@ setInterval(draw,700);
 })();
 /* ===== the level map (M, or the Map button): north at the top, a compass, and marks for what you have seen but not taken ===== */
 (function(){
-const MARK={idol:['#ffd24a','I'],vessel:['#ff6a6a','♥'],cartouche:['#ffe080','C'],bkey:['#4f8fff','K'],gkey:['#ffd24a','K'],sandals:['#9fe08f','R'],mask:['#9fe08f','R'],feather:['#9fe08f','R']};
+const MARK={shard:['#ffb52e','S'],idol:['#ffd24a','I'],vessel:['#ff6a6a','♥'],cartouche:['#ffe080','C'],bkey:['#4f8fff','K'],gkey:['#ffd24a','K'],sandals:['#9fe08f','R'],mask:['#9fe08f','R'],feather:['#9fe08f','R']};
 const _dm=drawMap;drawMap=function(){_dm();try{const g=hx,s=Math.min((HW-40)/L.W,(HH-80)/L.H),ox=(HW-L.W*s)/2,oy=50,seenAt=(x,y)=>seen[(y|0)*L.W+(x|0)]||(G.have&&G.have.tablet);
   g.textAlign='center';g.textBaseline='middle';
-  for(const it of items){const m=MARK[it.k];if(!m||!seenAt(it.x,it.y))continue;const x=ox+it.x*s,y=oy+it.y*s;g.fillStyle='#000a';g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.fillStyle=m[0];g.font='bold 9px system-ui';g.fillText(m[1],x,y+.5)}
+  for(const it of items){const m=MARK[it.k];if(!m||!seenAt(it.x,it.y))continue;const x=ox+it.x*s,y=oy+it.y*s;g.fillStyle='#000a';g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.strokeStyle='#8a8070';g.lineWidth=1.2;g.stroke();g.fillStyle='#9a9080';g.font='bold 9px system-ui';g.fillText(m[1],x,y+.5)}// grey: seen, not yet found
   for(const n of (L.npc||[]))if(n.k==='engine'&&seenAt(n.x,n.y)){const x=ox+n.x*s,y=oy+n.y*s;g.fillStyle='#000a';g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.fillStyle='#e0c090';g.font='bold 9px system-ui';g.fillText('🚂',x,y+.5)}
   for(const m of (L.murals||[]))if(!(G.studied&&G.studied[m.i])&&seenAt(m.px??m.x,m.py??m.y)){const x=ox+(m.px??m.x)*s,y=oy+(m.py??m.y)*s;g.strokeStyle='#d8b0ff';g.lineWidth=1.5;g.strokeRect(x-3,y-3,6,6)}
   // compass rose: north is the top of the map
@@ -6116,7 +6080,7 @@ const _dm=drawMap;drawMap=function(){_dm();try{const g=hx,s=Math.min((HW-40)/L.W
   // which way you face
   const deg=((P.a*180/Math.PI)%360+360)%360,dirs=['E','SE','S','SW','W','NW','N','NE'],face=dirs[Math.round(deg/45)%8];
   g.textAlign='left';g.font='12px system-ui';g.fillStyle='#e8d6a8';g.fillText('Facing '+face,14,HH-34);
-  g.fillStyle='#a8957a';g.font='11px system-ui';g.fillText('I idol · ♥ life vessel · C cartouche · K key · R relic · 🚂 engine shed · □ painting to study',14,HH-52);
+  g.fillStyle='#a8957a';g.font='11px system-ui';g.fillText('S sun shard · I idol · ♥ life vessel · C cartouche · K key · R relic · 🚂 engine shed · □ painting to study',14,HH-52);
   g.textAlign='start';g.textBaseline='alphabetic'}catch(e){}};
 // a Map button beside the To-find button, for phones and for clicking
 const st=document.createElement('style');st.textContent='#mapBtn2{position:absolute;top:24%;z-index:25;font:600 13px system-ui;color:#f0d49a;background:#140e07d9;border:1px solid #8a6a34;border-radius:16px;padding:6px 12px;cursor:pointer;box-shadow:0 2px 8px #0008}';document.head.appendChild(st);
@@ -6124,6 +6088,73 @@ let mb=null;function place(){const t=$('tfBtn');if(!mb){mb=document.createElemen
   mb.hidden=!t||t.hidden;if(t&&!t.hidden)mb.style.left=`calc(1.2% + ${t.offsetWidth+8}px)`}
 setInterval(place,700);
 })();
+
+/* ===== milestone checkpoints, and a level-clear page that shows what's done and what's left ===== */
+(function(){let sig='',lv=-1;
+  const now=()=>{if(!L||!P)return'';const k=P.keys||{},g=G.have||{};return [k.blue?1:0,k.gold?1:0,Object.keys(g).filter(x=>g[x]).length,ents.filter(e=>e.dead&&ET[e.t]&&(ET[e.t].boss||ET[e.t].guardian)).length].join()};
+  HOOK.update.push(dt=>{if(state!=='play'||!L||L.bonus||G.endless||LVI===6||LVI===7)return;const s=now();
+    if(lv!==LVI){lv=LVI;sig=s;return}if(s===sig)return;
+    if(!P.onGround||P.under)return; // wait until standing somewhere safe
+    sig=s;P.check={s:null,x:P.x,y:P.y,z:P.z,a:P.a,hp:Math.max(P.hp,60),ammo:{...P.ammo},keys:{...P.keys}};
+    setTimeout(()=>{try{quickSave(true)}catch(e){}},300);setTimeout(()=>say('Checkpoint: if you fall, you rise here',2.2),1600)})})();
+{const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);try{
+  let box=$('tallyLeft');if(!box){box=document.createElement('div');box.id='tallyLeft';box.style.cssText='display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:640px;font-size:14px;text-align:left';$('tallyNote').before(box);
+    const t=$('tally');t.style.overflowY='auto';const cs=document.createElement('style');cs.textContent='@media (max-height:520px){#tally h1{margin:4px 0!important}#tallyRows>*{padding-top:1px!important;padding-bottom:1px!important;font-size:14px!important}#tallyLeft{font-size:13px!important}#tally .go{margin-top:4px!important}#tallyRows>:nth-child(n+5){display:none!important}#tallyLeft>div:last-child{display:none}}';document.head.appendChild(cs)}
+  const R=(window.tfRows&&window.tfRows())||[],done=[],left=[];
+  for(const [txt,a,b] of R)(a>=b?done:left).push(b>1?`${txt} ${a}/${b}`:txt);
+  const st=L.stat||{},sg=P.secretsGot||0;if(st.secrets)(sg>=st.secrets?done:left).push(`Secret areas ${sg}/${st.secrets}`);
+  const col=(h,a,c)=>`<div style="min-width:180px"><b style="color:${c}">${h}</b>${a.length?a.map(x=>`<div>${x}</div>`).join(''):'<div style="opacity:.6">Nothing</div>'}</div>`;
+  box.innerHTML=col('✓ You did',done,'#9fdc7a')+col('Still left here',left,'#f0b04a')+(left.length?`<div style="width:100%;text-align:center;opacity:.8;font-size:13px">Come back any time from the valley map to finish these.</div>`:'')}catch(e){console.warn('tl',e)}return r}}
+/* a cleared temple remembers you: what you killed and where you walked stays clear; unexplored parts keep their monsters; the boss never returns */
+const FOUNDMARK={idol:['#ffd24a','I'],vessel:['#ff6a6a','♥'],cartouche:['#ffe080','C'],bkey:['#4f8fff','K'],gkey:['#ffd24a','K'],sandals:['#9fe08f','R'],mask:['#9fe08f','R'],feather:['#9fe08f','R'],tablet:['#9fe08f','R'],ankh:['#9fe08f','R'],shard:['#ffb52e','S']};
+const MEM={k:()=>SK('mem'),get(){try{return JSON.parse(localStorage.getItem(this.k())||'{}')}catch(e){return{}}},put(m){try{localStorage.setItem(this.k(),JSON.stringify(m))}catch(e){}}};
+let memSeen=null,memFound=new Set(),memItems=null,memAlive=null,memSlow=0,memLv=-1,memVis=null,memDead=null,memT=0;
+const memSave=()=>{if(memLv<0||!memVis)return;const m=MEM.get();let s='';for(let i=0;i<memVis.length;i++)s+=memVis[i]?'1':'0';let sn='';const SS=memSeen;if(SS&&SS.length===memVis.length)for(let i=0;i<SS.length;i++)sn+=SS[i]?'1':'0';m[memLv]={v:s.replace(/0+$/,''),d:[...memDead],z:1,s:sn.replace(/0+$/,''),f:[...memFound]};MEM.put(m)};
+HOOK.level.push(lv=>{try{memSave();memLv=-1;if(!L||L.bonus||G.endless||lv===6||lv===7)return;
+  ents.forEach((e,i)=>e._i=i);memAlive=null;memLv=lv;memVis=new Uint8Array(L.W*L.H);memDead=new Set();
+  let old=MEM.get()[lv];if(old&&!old.z&&G.done&&G.done[lv])old=null;/* a record from the first version did not keep earlier clearing */memSeen=seen;memFound=new Set();const IK=it=>it.k+'@'+(+it.x).toFixed(1)+','+(+it.y).toFixed(1);memItems=items.filter(it=>FOUNDMARK[it.k]).map(IK);if(old&&old.s&&seen&&seen.length===memVis.length)for(let i=0;i<old.s.length;i++)if(old.s[i]==='1')seen[i]=1;if(old&&old.f)old.f.forEach(j=>memFound.add(j));if(old){for(let i=0;i<old.v.length;i++)if(old.v[i]==='1')memVis[i]=1;(old.d||[]).forEach(i=>memDead.add(i))}
+  if(!G.done||!G.done[lv])return;            // only once the temple has been cleared
+  const near=(x,y)=>{const cx=Math.floor(x),cy=Math.floor(y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Y=cy+dy;if(X>=0&&Y>=0&&X<L.W&&Y<L.H&&memVis[Y*L.W+X])return true}return false};
+  let gone=0;ents=ents.filter(e=>{const t=ET[e.t];if(!t||t.prop||e.t==='ladder')return true;
+    if(!old||t.boss||t.guardian||memDead.has(e._i)||near(e.x,e.y)){if(e._i!=null)memDead.add(e._i);gone++;return false}return true});// no record (cleared before this was added): treat it all as cleared
+  for(let i=0;i<L.cells.length;i++){const c=L.cells[i];if(c.amb&&memVis[i])c.amb.done=true}
+  const n=k=>items.some(i=>i.k===k);if(n('bkey')){P.keys.blue=true;items=items.filter(i=>i.k!=='bkey')}if(n('gkey')){P.keys.gold=true;items=items.filter(i=>i.k!=='gkey')}
+  setTimeout(()=>{if(state==='play')say('The way you cleared stays clear. Unexplored places still hold danger',3.2)},2500)}catch(e){console.warn('mem',e)}});
+HOOK.update.push(dt=>{if(memLv!==LVI||!memVis||state!=='play')return;memSeen=seen;const cx=Math.floor(P.x),cy=Math.floor(P.y);if(cx>=0&&cy>=0&&cx<L.W&&cy<L.H)memVis[cy*L.W+cx]=1;
+  memT-=dt;if(memT>0)return;memT=.25;const here=new Set();for(const e of ents)if(e._i!=null){if(e.dead)memDead.add(e._i);else here.add(e._i)}
+  if(memAlive)for(const i of memAlive)if(!here.has(i))memDead.add(i);if(memItems){const hi=new Set();for(const it of items)if(FOUNDMARK[it.k])hi.add(it.k+'@'+(+it.x).toFixed(1)+','+(+it.y).toFixed(1));for(const q of memItems)if(!hi.has(q))memFound.add(q)}memAlive=here;memSlow-=.25;if(memSlow<=0){memSlow=3;memSave()}});
+addEventListener('pagehide',()=>{try{for(const e of ents)if(e.dead&&e._i!=null)memDead&&memDead.add(e._i);memSave()}catch(_){}});
+{const _ql=quickLoad;quickLoad=function(){const r=_ql.apply(this,arguments);try{if(G.done&&G.done[LVI]&&memDead&&memLv===LVI)ents=ents.filter(e=>{const t=ET[e.t];return !t||t.prop||e.t==='ladder'||!(t.boss||t.guardian||memDead.has(e._i))})}catch(e){}return r}}
+
+/* temple map: found things in colour with a tick, things seen but not yet found in grey */
+{const _dm=drawMap;drawMap=function(){_dm();try{if(!memItems||memLv!==LVI)return;const g=hx,s=Math.min((HW-40)/L.W,(HH-80)/L.H),ox=(HW-L.W*s)/2,oy=50;g.textAlign='center';g.textBaseline='middle';
+  for(const q of memFound){if(typeof q!=='string')continue;const [k,xy]=q.split('@'),[qx,qy]=xy.split(',').map(Number),m=FOUNDMARK[k];if(!m)continue;const x=ox+qx*s,y=oy+qy*s;g.fillStyle=m[0];g.beginPath();g.arc(x,y,7,0,7);g.fill();g.fillStyle='#1a1006';g.font='bold 9px system-ui';g.fillText('✓',x,y+.5)}
+  g.textAlign='left';g.fillStyle='#a8957a';g.font='11px system-ui';g.fillText('Coloured ✓ found · grey still to find',14,HH-70);g.textAlign='start';g.textBaseline='alphabetic'}catch(e){}}}
+
+/* ===== Road to the Axis: one page that says what is done and what is still needed ===== */
+function axisHTML(){const g=G||{},order=(typeof SUNPATH!=='undefined'?SUNPATH.map(r=>r[0]):TEMPLES).filter(i=>TEMPLES.includes(i));
+  const pw=POWERS.filter(p=>g.pw&&g.pw[p.id]).length,rows=[];let sunLeft=0,axLeft=0;
+  for(const i of order){const st=templeState(i),left=hiddenLeft(i),core=left.filter(s=>!/bonus portal|Cartouche/.test(s)),bon=left.filter(s=>/bonus portal|Cartouche/.test(s));
+    const done=g.done&&g.done[i],b=typeof BONUS_OF!=='undefined'?BONUS_OF[i]:null,bdone=b!=null&&g.done&&g.done[b];
+    const need=[];if(!done)need.push('Reach the altar');need.push(...core);const sn=need.length;sunLeft+=sn;axLeft+=sn+(b!=null&&!bdone?1:0);
+    const col=st==='red'?'#ff6a4a':st==='green'?'#7fd36a':done?'#e0b050':'#8a7a60';
+    rows.push(`<div class="axr"><span class="dot" style="background:${col}"></span><b>${LNAMES[i]}</b><span class="axn">${sn?need.join(' · '):'<span style="color:#7fd36a">✓ complete</span>'}${b!=null?` <span class="axb">${bdone?'✓ bonus beaten':bon.length?bon[0].replace('an open','open').replace('a hidden','hidden'):'bonus level not beaten'}</span>`:''}</span></div>`)}
+  const pl=12-pw;sunLeft+=pl;axLeft+=pl;
+  const sun=PWR_SUN(),ax=PWR_AXIS();
+  return `<h1>☀ Road to the Axis</h1>
+   <div class="axtop"><div class="${sun?'ok':''}"><b>Sun-Born</b>${sun?'✓ You are the Sun-Born':`${sunLeft} thing${sunLeft===1?'':'s'} left`}</div><div class="${ax?'ok':''}"><b>Axis of the World</b>${ax?'✓ You are the Axis':`${axLeft} thing${axLeft===1?'':'s'} left`}</div></div>
+   <p class="axh">Sun-Born: every temple green, all 12 powers. Axis: every temple red (bonus levels beaten too).</p>
+   <div class="axpw"><b>Powers ${pw} of 12</b> ${POWERS.map(p=>`<span class="${g.pw&&g.pw[p.id]?'on':''}">${g.pw&&g.pw[p.id]?p.name:'?'}</span>`).join('')}</div>
+   <div class="axl">${rows.join('')}</div>
+   <p class="axh"><span class="dot" style="background:#8a7a60"></span>not cleared <span class="dot" style="background:#e0b050"></span>cleared, things left <span class="dot" style="background:#7fd36a"></span>green <span class="dot" style="background:#ff6a4a"></span>red</p>
+   <button class="go" id="axGo">Close</button>`}
+function showAxis(){let ov=$('axOv');if(!ov){ov=document.createElement('div');ov.id='axOv';document.body.appendChild(ov);const st=document.createElement('style');st.textContent=`#axOv{position:fixed;inset:0;z-index:58;overflow-y:auto;background:#0b0704f2;color:#f0e0bc;font:14px system-ui;padding:14px 4% 24px;text-align:center}
+ #axOv h1{color:#ffd56a;margin:4px 0 10px;font-size:clamp(20px,3.4vw,32px)}#axOv .axtop{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#axOv .axtop>div{border:1px solid #6a4c22;border-radius:10px;padding:8px 14px;min-width:190px;display:flex;flex-direction:column;gap:2px;background:#1a1108}
+ #axOv .axtop .ok{border-color:#7fd36a;color:#bff0a8}#axOv .axh{opacity:.75;font-size:12.5px;margin:8px 0}#axOv .axpw{max-width:760px;margin:6px auto;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center}#axOv .axpw span{font-size:11.5px;padding:3px 7px;border-radius:6px;background:#1a1208;border:1px solid #3a2a14;color:#6a5a40}#axOv .axpw span.on{color:#ffe3a0;border-color:#c0902e;background:#3a2608}
+ #axOv .axl{max-width:760px;margin:8px auto;text-align:left}#axOv .axr{display:flex;gap:8px;align-items:baseline;padding:6px 4px;border-bottom:1px solid #2e2010;flex-wrap:wrap}#axOv .axr b{min-width:150px}#axOv .axn{flex:1;color:#e8c98a}#axOv .axb{color:#c99a6a;font-size:12.5px;margin-left:6px}
+ #axOv .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px}`;document.head.appendChild(st)}
+  ov.innerHTML=axisHTML();ov.hidden=false;$('axGo').onclick=()=>{ov.remove()}}
+(function(){const v=$('valley');if(!v)return;const b=document.createElement('button');b.id='axBtn';b.type='button';b.textContent='☀ Road to the Axis';b.style.cssText='position:absolute;right:13.5%;top:4.6%;z-index:6;font:600 13px system-ui;color:#ffe3a0;background:#1a1008e0;border:1px solid #c0902e;border-radius:8px;padding:9px 13px;cursor:pointer';b.onclick=e=>{e.stopPropagation();showAxis()};v.appendChild(b)})();
 
 /* ===== the To-find list as pictures: one round tile per thing in this temple, dim until found, then lit gold with a tick =====
    Photos of real Egyptian objects (The Met, open access) where we have them; simple gold line drawings for the rest. */

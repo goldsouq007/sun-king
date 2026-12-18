@@ -5782,6 +5782,19 @@ const cp=$('cProg');if(cp&&typeof showCover==='function'){const cb=document.crea
   const _sc=showCover;showCover=function(){_sc();try{cv()}catch(e){}};try{cv()}catch(e){}}
 })();
 
+/* ===== bring a saved game from another copy of the game (the old copy inside Claude) =====
+   The link carries the save in the address: play.html#import=...  You are asked before anything is replaced. */
+(function(){const h=location.hash||'';if(!h.startsWith('#import='))return;let data=null;
+  try{data=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(h.slice(8))))))}catch(e){data=null}
+  const clean=()=>{try{history.replaceState(null,'',location.pathname+'#play')}catch(e){}};
+  if(!data||typeof data!=='object'){clean();return}
+  const keys=Object.keys(data).filter(k=>k.startsWith('tomb3d.'));if(!keys.length){clean();return}
+  const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:#000c;font:16px system-ui;color:#f0e2c0';
+  box.innerHTML='<div style="background:#140e07;border:2px solid #c9a050;border-radius:14px;padding:20px 24px;max-width:420px;text-align:center"><div style="font:22px Georgia,serif;color:#ffd860;margin-bottom:8px">Bring your saved game here?</div><div style="margin-bottom:16px">This puts the game you saved in Claude on this device. Any game already saved here is replaced.</div><button id="imYes" style="font:600 16px system-ui;padding:10px 18px;margin:4px;border-radius:10px;border:0;background:#e2b54a;color:#1a1208">Yes, bring it</button><button id="imNo" style="font:600 16px system-ui;padding:10px 18px;margin:4px;border-radius:10px;border:1px solid #8a6a34;background:#1a140c;color:#f0d49a">No</button></div>';
+  const go=()=>{document.body.appendChild(box);box.querySelector('#imNo').onclick=()=>{box.remove();clean()};
+    box.querySelector('#imYes').onclick=()=>{try{for(const k of keys)localStorage.setItem(k,String(data[k]))}catch(e){}clean();location.reload()}};
+  if(document.body)go();else addEventListener('DOMContentLoaded',go)})();
+
 /* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
    Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.
    Then rebirth: the sun rises again in the Sanctum of Ra. Each temple's sky, fog and light follow its hour. */

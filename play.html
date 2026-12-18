@@ -2973,7 +2973,7 @@ for(const k in CLASSIC){LEVELS[k]=()=>classicLevel(+k);LNAMES[k]=CLASSIC[k].name
 
 /* ---- where artefacts used to be: now they are only in the bonus areas ---- */
 const ARTKEYS=['sandals','mask','eye','knot','sceptre'];
-function stripArtefacts(){if(LVI>5&&LVI!==8&&LVI!==9)return;L.sceptreAtAltar=false;for(const it of L.items)if(ARTKEYS.includes(it.k)){it.k='treasure';it.id=null}}
+function stripArtefacts(){if(LVI>5&&LVI!==8&&LVI!==9)return;L.sceptreAtAltar=false;for(const it of L.items)if(ARTKEYS.includes(it.k)&&!(typeof RELICREQ!=='undefined'&&RELICREQ[LVI]===it.k)){it.k='treasure';it.id=null}}// a relic the main route needs stays where it is
 for(const a of ARTS){const b=BONUS_OF[{sandals:0,mask:1,eye:2,sceptre:4,knot:5}[a[0]]];if(b)a[2]=`bonus area of the ${a[2]}`}
 
 /* ---- the portal and the Cartouche in each temple ---- */
@@ -5808,6 +5808,38 @@ const cp=$('cProg');if(cp&&typeof showCover==='function'){const cb=document.crea
     box.querySelector('#imYes').onclick=()=>{try{for(const k of keys)localStorage.setItem(k,String(data[k]))}catch(e){}clean();location.reload()}};
   if(document.body)go();else addEventListener('DOMContentLoaded',go)})();
 
+/* ===== leaving safely: ask to save when you leave a temple from the pause menu; save by itself if the page is closed or hidden ===== */
+(function(){
+const canSave=()=>typeof LVI!=='undefined'&&L&&!(G&&G.endless)&&LVI!==6&&LVI!==7&&(state==='play'||state==='paused');
+let pass=false;
+function ask(btn){const box=document.createElement('div');box.id='leaveAsk';box.style.cssText='position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;background:#000a;font:16px system-ui;color:#f0e2c0';
+  const nm=(typeof slotName==='function'&&slotName(SLOT))||'';
+  box.innerHTML=`<div style="background:#140e07;border:2px solid #c9a050;border-radius:14px;padding:20px 24px;max-width:420px;text-align:center"><div style="font:22px Georgia,serif;color:#ffd860;margin-bottom:8px">Save before you leave?</div><div style="margin-bottom:16px">Saving keeps your exact spot in ${LNAMES[LVI]||'this temple'}${nm?' as <b>'+nm+'</b>':''}. Your cleared temples and powers are kept either way.</div><button data-a="save" style="font:600 16px system-ui;padding:10px 16px;margin:4px;border-radius:10px;border:0;background:#e2b54a;color:#1a1208">Save and leave</button><button data-a="leave" style="font:600 16px system-ui;padding:10px 16px;margin:4px;border-radius:10px;border:1px solid #8a6a34;background:#1a140c;color:#f0d49a">Leave without saving</button><button data-a="stay" style="font:600 16px system-ui;padding:10px 16px;margin:4px;border-radius:10px;border:1px solid #6a5634;background:transparent;color:#c9b48a">Stay</button></div>`;
+  document.body.appendChild(box);
+  box.addEventListener('click',e=>{const a=e.target&&e.target.dataset&&e.target.dataset.a;if(!a)return;e.stopPropagation();box.remove();if(a==='stay')return;
+    if(a==='save'){try{quickSave()}catch(x){}}pass=true;try{btn.click()}finally{pass=false}})}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#pvalley,#pcontents');if(!b||pass||!canSave())return;e.stopImmediatePropagation();e.preventDefault();ask(b)},true);
+// closing the tab, switching app on a phone or going back: keep your spot without asking
+const auto=()=>{try{if(canSave())quickSave(true)}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')auto()});
+addEventListener('pagehide',auto);
+})();
+
+/* ===== look at an object to see what it is and what it does ===== */
+const ITEMINFO={health:'Life blood · +25 life',vessel:'Life Vessel · +20 maximum life',eye:'Eye of Horus · shows the whole map',veil:'Veil of Shadows · foes can\'t see you for 15 s',
+ fury:'Fury of Ra · 4× damage for 20 s',ammo:'Bullets · for the revolver',orb:'Sun orb · charges for the Sun staff',oil:'Lamp oil · fuel for the flame bowl',treasure:'Treasure · +100 gold to spend at the Bazaar',
+ bombs:'Scarab bombs · throw with 4',revolver:'Revolver · a new weapon (2)',staff:'Sun staff · a new weapon (3)',rune:'Rune of the Elder World · +25 maximum life',coins:'Gold coins · +25 gold',
+ jetpack:'Jetpack · fly for a while',jetfuel:'Jetpack fuel',armor:'Scarab armour · soaks up damage for you',ring:'Ring of Ra · a new weapon (6)',manacle:'Manacle of Power · a new weapon (7)',
+ idol:'Golden idol · a treasure to collect',bowl:'Flame bowl · a new weapon (5)',sandals:'Sandals of the Hare · jump much higher',mask:'Breath Mask · breathe under water',feather:"Feather of Ma'at · glide across gaps",
+ bkey:'Blue scarab key · opens blue doors',gkey:'Gold scarab key · opens gold doors',shard:'Sun Shard · collect all 8',tome:'Tome of Power · stronger weapons for 25 s',ovum:'Morph Ovum · turn a foe into a beetle',
+ cartouche:'Cartouche · opens this temple\'s bonus level',tablet:'Tablet of Thoth · full maps, secret walls glow',ankh:'Ankh of Osiris · brings you back once per temple',knot:'Knot of Isis · a sacred relic',sceptre:'Sceptre of Set · a sacred relic'};
+(function(){const el=document.createElement('div');el.id='lookLbl';el.style.cssText='position:absolute;left:50%;top:58%;transform:translateX(-50%);z-index:20;pointer-events:none;font:600 14px system-ui;color:#f4e2b4;background:#140e07c0;border:1px solid #8a6a3488;border-radius:10px;padding:4px 10px;white-space:nowrap;opacity:0;transition:opacity .2s';
+  let t=0;HOOK.update.push(dt=>{t-=dt;if(t>0)return;t=.12;if(!el.parentNode&&typeof glc!=='undefined')glc.parentNode.appendChild(el);
+    if(state!=='play'||!L){el.style.opacity=0;return}let best=null,bd=3.6;
+    for(const it of items){const info=ITEMINFO[it.k];if(!info)continue;const dx=it.x-P.x,dy=it.y-P.y,d=Math.hypot(dx,dy);if(d>bd||d<.3)continue;let da=Math.atan2(dy,dx)-P.a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.22)continue;
+      try{if(typeof los2==='function'&&!los2(P.x,P.y,it.x,it.y))continue}catch(e){}best=it;bd=d}
+    if(best){el.textContent=ITEMINFO[best.k];el.style.opacity=1}else el.style.opacity=0})})();
+
 /* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
    Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.
    Then rebirth: the sun rises again in the Sanctum of Ra. Each temple's sky, fog and light follow its hour. */
@@ -5977,6 +6009,17 @@ HOOK.update.push(dt=>{if(!L||LVI!==0||state!=='play')return;
   if(typeof areaAt==='function'&&areaAt(P.x,P.y)==='Courtyard of Dawn'&&!(P.hurt>0)){bird-=dt;if(bird<=0){bird=1.5+Math.random()*3.5;
     try{const f=2200+Math.random()*1400,n=2+(Math.random()*3|0);for(let i=0;i<n;i++)tone(f*(1+i*.06),.07,'sine',.018,i*.11,f*(1.25+i*.06))}catch(e){}}}});
 })();
+/* ---- the goal arrow walks you through the Gate of Dawn one step at a time ---- */
+{const _ob=objective;objective=function(){const o=_ob();try{if(!L)return o;
+  // any temple: a living guardian is the next step before the altar
+  const guard=()=>{if(o&&o.t==='Reach the altar'&&L.needBoss){const g=ents.find(e=>!e.dead&&ET[e.t]&&ET[e.t].guardian&&ET[e.t].boss);if(g)return{t:'Defeat the '+ET[g.t].boss,x:g.x,y:g.y}}return o};
+  if(LVI!==0||!o)return guard();
+  const gate=cell(6,13).door;if(gate&&!(gate.open>.3||gate.opening))return{t:'Walk up to the great gate',x:6.5,y:15.5};
+  if(/key/.test(o.t))return o;
+  if(!(G.have&&G.have.sandals)){const bd=cell(7,6).door;if(bd&&bd.open<.85&&!bd.opening)return{t:'Open the blue door in the Great Hall',x:7.5,y:6.8};
+    const s=items.find(i=>i.k==='sandals');if(s)return{t:'Search the shrine behind the blue door',x:s.x,y:s.y}}
+  if(cell(P.x,P.y).f<2)return{t:'Climb to the high gallery',x:12,y:7.5};
+  return guard()}catch(e){}return o}}
 
 /* ===== "To find" checklist: a small button in the corner; tap it (or press L) to see what this temple holds and what you have found ===== */
 (function(){

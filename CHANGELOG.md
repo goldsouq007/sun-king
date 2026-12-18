@@ -4,6 +4,13 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.2, 18 December 2026
+- Saving: asks to save when you leave a temple; saves by itself if you close the page
+- Saving: Load saved game is back on the front page; Save game works in every temple
+- Gate of Dawn: the Sandals are back in the Shrine of the Hare; the goal arrow guides you step by step
+- Look at any object to see what it is and what it does
+- Fixes: a gate in the Sunken Cistern could shut you in; the power screen could appear over the pause menu
+
 ## Version 1.1, 18 December 2026
 - Gate of Dawn: the great gate opens at sunrise as you walk towards it
 - Gate of Dawn: a new guardian, the Keeper of the Dawn, guards the altar

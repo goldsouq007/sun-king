@@ -2254,7 +2254,7 @@ $('sPrac').addEventListener('change',e=>{SET.prac=e.target.checked;saveSet()});
 $('pz').addEventListener('click',e=>{e.preventDefault();if(state==='play'||state==='paused')togglePause()});
 function applyCrt(){$('crt').hidden=!SET.crt;const b=SET.bright??1;glc.style.filter=Math.abs(b-1)>.01?`brightness(${b})`:''}
 $('pvalley').addEventListener('click',()=>{music(false);underwaterAudio(false);openValley('You left the temple. Relics and shards you found are kept.')});
-$('retry').addEventListener('click',()=>{if(G&&G.endless){startEndless();return}if(P&&P.check){const c=P.check;Object.assign(P,{x:c.x,y:c.y,z:c.z,vz:0,a:c.a,eyeZ:c.z+EYE,hp:c.hp,ammo:{...c.ammo},keys:{...c.keys},hurt:0,air:7,under:false,veil:3});shots=[];for(const e of ents)if(Math.hypot(e.x-P.x,e.y-P.y)<4&&!ET[e.t].boss){e.x+=(e.x-P.x)*.8;e.y+=(e.y-P.y)*.8;if(cell(e.x,e.y).s){e.dead=.01}}state='play';show(null);music(true);say('You rise again at the shrine',2.5);return}G=loadG()||G;enterLevel(LVI)});
+$('retry').addEventListener('click',()=>{if(G&&G.endless){startEndless();return}if(P&&P.check){const c=P.check;Object.assign(P,{x:c.x,y:c.y,z:c.z,vz:0,a:c.a,eyeZ:c.z+EYE,hp:c.hp,ammo:{...c.ammo},keys:{...c.keys},hurt:0,air:7,under:false,veil:3});shots=[];for(const e of ents)if(Math.hypot(e.x-P.x,e.y-P.y)<4&&!ET[e.t].boss){e.x+=(e.x-P.x)*.8;e.y+=(e.y-P.y)*.8;if(cell(e.x,e.y).s){e.dead=.01}}state='play';show(null);music(true);say(c.s?'You rise again at the shrine':'You rise again at your checkpoint',2.5);return}G=loadG()||G;enterLevel(LVI)});
 $('evalley').addEventListener('click',()=>{G=loadG()||G;if(state==='won'){state='valley'}openValley()});
 document.querySelectorAll('.diff:not(.hero):not(.muts) button').forEach(b=>b.addEventListener('click',()=>{diff=+b.dataset.d;document.querySelectorAll('.diff:not(.hero):not(.muts) button').forEach(x=>x.classList.toggle('on',x===b))}));
 document.querySelectorAll('.muts button').forEach(b=>b.addEventListener('click',()=>{mutPick[b.dataset.m]=!mutPick[b.dataset.m];b.classList.toggle('on',mutPick[b.dataset.m])}));
@@ -2973,7 +2973,7 @@ for(const k in CLASSIC){LEVELS[k]=()=>classicLevel(+k);LNAMES[k]=CLASSIC[k].name
 
 /* ---- where artefacts used to be: now they are only in the bonus areas ---- */
 const ARTKEYS=['sandals','mask','eye','knot','sceptre'];
-function stripArtefacts(){if(LVI>5&&LVI!==8&&LVI!==9)return;L.sceptreAtAltar=false;for(const it of L.items)if(ARTKEYS.includes(it.k)&&!(typeof RELICREQ!=='undefined'&&RELICREQ[LVI]===it.k)){it.k='treasure';it.id=null}}// a relic the main route needs stays where it is
+function stripArtefacts(){if(LVI>5&&LVI!==8&&LVI!==9)return;L.sceptreAtAltar=false;L._req=L.items.filter(it=>typeof RELICREQ!=='undefined'&&RELICREQ[LVI]===it.k).map(it=>({...it}));for(const it of L.items)if(ARTKEYS.includes(it.k)&&!(typeof RELICREQ!=='undefined'&&RELICREQ[LVI]===it.k)){it.k='treasure';it.id=null}}// a relic the main route needs stays where it is
 for(const a of ARTS){const b=BONUS_OF[{sandals:0,mask:1,eye:2,sceptre:4,knot:5}[a[0]]];if(b)a[2]=`bonus area of the ${a[2]}`}
 
 /* ---- the portal and the Cartouche in each temple ---- */
@@ -3049,6 +3049,9 @@ function updateGuardians(dt){if(!L||!(L.bonus||L.gspec))return;
   if(L.gpools){for(const p of L.gpools){p.t-=dt;if(Math.random()<.6)fx.push({x:p.x+(Math.random()-.5)*2,y:p.y+(Math.random()-.5)*2,z:cell(p.x,p.y).f+.1,t:.9,max:.9,sc:.35,sp:'venom'});
     if(p.t<5.2&&Math.hypot(P.x-p.x,P.y-p.y)<1.3){p.hurt=(p.hurt||0)-dt;if(p.hurt<=0){p.hurt=.5;hurtPlayer(4,'Poisoned by a cursed pool')}}}L.gpools=L.gpools.filter(p=>p.t>0)}}
 
+
+/* an older saved game can hold the temple without its needed relic: put it back */
+{const _ql=quickLoad;quickLoad=function(){const r=_ql.apply(this,arguments);try{for(const q of (L&&L._req)||[])if(!G.have[q.k]&&!items.some(i=>i.k===q.k)){const t=items.find(i=>i.k==='treasure'&&Math.hypot(i.x-q.x,i.y-q.y)<.3);if(t){t.k=q.k;t.id=q.id}else items.push({...q})}}catch(e){}return r}}
 
 /* ================= Backtracking caches: come back with later artefacts to reach them ================= */
 ITEMS.cache={msg:'An artefact cache! +150 gold, full ammo and +10 maximum life',relic:1,fn:()=>{P.gold=(P.gold||0)+150;G.maxhp=(G.maxhp||100)+10;P.maxhp=G.maxhp;P.hp=Math.min(P.maxhp,P.hp+40);
@@ -5221,7 +5224,7 @@ function pwShow(p,done,special){const n=pwCount(),full=PWR_SUN(),axis=PWR_AXIS()
    <button class="go" id="pwGo">Continue</button>`;
   ov.innerHTML='';const w=document.createElement('div');w.className='pw';const f=document.createElement('div');f.className='fig';f.innerHTML=pwFigHTML(full?12:Math.min(n,11),full)+(axis?'':'');if(axis){const im=f.querySelector('img');if(im)im.style.filter+=' hue-rotate(-22deg) saturate(1.7) drop-shadow(0 0 18px #ff3a1a)';const sv=f.querySelector('svg');if(sv)sv.style.filter='hue-rotate(-35deg) saturate(1.8)'}w.appendChild(f);w.appendChild(txt);ov.appendChild(w);ov.hidden=false;
   try{sfx.relic();setTimeout(()=>tone(523,.4,'sine',.05),300);setTimeout(()=>tone(784,.6,'sine',.05),600)}catch(_){}
-  const go=()=>{ov.hidden=true;removeEventListener('keydown',kd,true);done&&done()},kd=e=>{if(e.code==='Enter'||e.code==='Space'||e.code==='Escape'){e.preventDefault();e.stopPropagation();go()}};
+  const go=()=>{ov.hidden=true;ov.remove();removeEventListener('keydown',kd,true);done&&done()},kd=e=>{if(e.code==='Enter'||e.code==='Space'||e.code==='Escape'){e.preventDefault();e.stopPropagation();go()}};
   $('pwGo').onclick=go;setTimeout(()=>addEventListener('keydown',kd,true),600)}
 {const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);if(PW_NEW){const p=PW_NEW;PW_NEW=null;setTimeout(()=>{if(state==='tally')pwShow(p)},400)}return r}}
 
@@ -5840,6 +5843,23 @@ const ITEMINFO={health:'Life blood · +25 life',vessel:'Life Vessel · +20 maxim
       try{if(typeof los2==='function'&&!los2(P.x,P.y,it.x,it.y))continue}catch(e){}best=it;bd=d}
     if(best){el.textContent=ITEMINFO[best.k];el.style.opacity=1}else el.style.opacity=0})})();
 
+/* ===== milestone checkpoints, and a level-clear page that shows what's done and what's left ===== */
+(function(){let sig='',lv=-1;
+  const now=()=>{if(!L||!P)return'';const k=P.keys||{},g=G.have||{};return [k.blue?1:0,k.gold?1:0,Object.keys(g).filter(x=>g[x]).length,ents.filter(e=>e.dead&&ET[e.t]&&(ET[e.t].boss||ET[e.t].guardian)).length].join()};
+  HOOK.update.push(dt=>{if(state!=='play'||!L||L.bonus||G.endless||LVI===6||LVI===7)return;const s=now();
+    if(lv!==LVI){lv=LVI;sig=s;return}if(s===sig)return;
+    if(!P.onGround||P.under)return; // wait until standing somewhere safe
+    sig=s;P.check={s:null,x:P.x,y:P.y,z:P.z,a:P.a,hp:Math.max(P.hp,60),ammo:{...P.ammo},keys:{...P.keys}};
+    setTimeout(()=>{try{quickSave(true)}catch(e){}},300);setTimeout(()=>say('Checkpoint: if you fall, you rise here',2.2),1600)})})();
+{const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);try{
+  let box=$('tallyLeft');if(!box){box=document.createElement('div');box.id='tallyLeft';box.style.cssText='display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:640px;font-size:14px;text-align:left';$('tallyNote').before(box);
+    const t=$('tally');t.style.overflowY='auto';const cs=document.createElement('style');cs.textContent='@media (max-height:520px){#tally h1{margin:4px 0!important}#tallyRows>*{padding-top:1px!important;padding-bottom:1px!important;font-size:14px!important}#tallyLeft{font-size:13px!important}#tally .go{margin-top:4px!important}#tallyRows>:nth-child(n+5){display:none!important}#tallyLeft>div:last-child{display:none}}';document.head.appendChild(cs)}
+  const R=(window.tfRows&&window.tfRows())||[],done=[],left=[];
+  for(const [txt,a,b] of R)(a>=b?done:left).push(b>1?`${txt} ${a}/${b}`:txt);
+  const st=L.stat||{},sg=P.secretsGot||0;if(st.secrets)(sg>=st.secrets?done:left).push(`Secret areas ${sg}/${st.secrets}`);
+  const col=(h,a,c)=>`<div style="min-width:180px"><b style="color:${c}">${h}</b>${a.length?a.map(x=>`<div>${x}</div>`).join(''):'<div style="opacity:.6">Nothing</div>'}</div>`;
+  box.innerHTML=col('✓ You did',done,'#9fdc7a')+col('Still left here',left,'#f0b04a')+(left.length?`<div style="width:100%;text-align:center;opacity:.8;font-size:13px">Come back any time from the valley map to finish these.</div>`:'')}catch(e){console.warn('tl',e)}return r}}
+
 /* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
    Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.
    Then rebirth: the sun rises again in the Sanctum of Ra. Each temple's sky, fog and light follow its hour. */
@@ -6027,7 +6047,7 @@ let SNAP=null;
 window.tfRowsRef=()=>{try{return tfRows()}catch(e){return null}};const KEYN={bkey:'Blue scarab key',gkey:'Gold scarab key'};
 HOOK.level.push(lv=>{try{const n=k=>items.filter(i=>i.k===k).length;SNAP={lv,bkey:n('bkey'),gkey:n('gkey'),idol:n('idol'),cart:n('cartouche'),vessel:n('vessel'),relic:(typeof RELICHERE!=='undefined'&&RELICHERE[lv]&&!(G.have&&G.have[RELICHERE[lv]]))?RELICHERE[lv]:null};draw()}catch(e){}});
 function rows(){if(!L||!SNAP||SNAP.lv!==LVI||G.endless)return null;return tfRows()}
-function tfRows(){if(!L||!SNAP)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
+window.tfRows=tfRows;function tfRows(){if(!L||!SNAP)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
   const bonus=typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null;
   for(const k of ['bkey','gkey'])if(SNAP[k])R.push([KEYN[k],P.keys&&P.keys[k==='bkey'?'blue':'gold']?1:0,1,k]);
   if(!bonus&&L.needBoss){const bt=['boss','apep','anubis','sobek','keeper','ammit'],bs=ents.filter(e=>bt.includes(e.t)||(ET[e.t]&&ET[e.t].guardian));if(bs.length){const b0=bs.find(e=>ET[e.t]&&ET[e.t].boss)||bs[0];R.push([(ET[b0.t]&&ET[b0.t].boss)||ENAME[b0.t]||'Guardian',bs.every(e=>e.dead)?1:0,1,'boss'])}}

@@ -4,6 +4,12 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.3, 18 December 2026
+- Fixed: the Sun-Born screen could stay on screen and block Continue
+- Fixed: an older saved game could leave the Sandals missing in the Gate of Dawn
+- Checkpoints: getting a key or relic, or beating a guardian, sets a checkpoint, so dying no longer brings every monster back
+- Level clear now lists what you did and what is still left in that temple
+
 ## Version 1.2, 18 December 2026
 - Saving: asks to save when you leave a temple; saves by itself if you close the page
 - Saving: Load saved game is back on the front page; Save game works in every temple

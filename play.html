@@ -5223,13 +5223,16 @@ function pwShow(p,done,special){const n=pwCount(),full=PWR_SUN(),axis=PWR_AXIS()
   try{sfx.relic();setTimeout(()=>tone(523,.4,'sine',.05),300);setTimeout(()=>tone(784,.6,'sine',.05),600)}catch(_){}
   const go=()=>{ov.hidden=true;removeEventListener('keydown',kd,true);done&&done()},kd=e=>{if(e.code==='Enter'||e.code==='Space'||e.code==='Escape'){e.preventDefault();e.stopPropagation();go()}};
   $('pwGo').onclick=go;setTimeout(()=>addEventListener('keydown',kd,true),600)}
-{const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);if(PW_NEW){const p=PW_NEW;PW_NEW=null;setTimeout(()=>pwShow(p),400)}return r}}
+{const _st=showTally;showTally=function(note){const r=_st.apply(this,arguments);if(PW_NEW){const p=PW_NEW;PW_NEW=null;setTimeout(()=>{if(state==='tally')pwShow(p)},400)}return r}}
 
 /* announce Sun-Born / Axis when they are reached (often by finding a last secret or beating a bonus level) */
 {const _ov=openValley;openValley=function(){const r=_ov.apply(this,arguments);try{if(G&&!G.endless){
   if(PWR_AXIS()&&!G.axisShown){G.axisShown=1;G.sunShown=1;saveG();setTimeout(()=>pwShow(null),600)}
   else if(PWR_SUN()&&!G.sunShown){G.sunShown=1;saveG();setTimeout(()=>pwShow(null),600)}}}catch(e){console.warn('pw',e)}return r}}
 HOOK.update.push(()=>{const h=$('hudc');if(!h)return;const on=state==='play'&&(PWR_AXIS()?2:PWR_SUN()?1:0);if(on!==h._ax){h._ax=on;h.style.filter=on===2?'drop-shadow(0 0 7px #ff4a2e)':on===1?'drop-shadow(0 0 6px #ffb52e)':''}});
+
+// the evolution scene belongs to the temple-cleared screen only: never leave it over the pause menu, the map or a level
+{const _sh=show;show=function(id,...a){const r=_sh(id,...a);try{if(id!=='tally'){const o=$('pwOv');if(o&&o.style.display!=='none'&&!o.hidden){if(typeof o.remove==='function')o.remove()}}}catch(e){}return r}}
 
 /* ================= Studying the tomb paintings =================
    Every painting on the temple walls can now be studied (E). Each tells you what it shows and why it matters

@@ -5862,10 +5862,10 @@ const ITEMINFO={health:'Life blood · +25 life',vessel:'Life Vessel · +20 maxim
 /* a cleared temple remembers you: what you killed and where you walked stays clear; unexplored parts keep their monsters; the boss never returns */
 const MEM={k:()=>SK('mem'),get(){try{return JSON.parse(localStorage.getItem(this.k())||'{}')}catch(e){return{}}},put(m){try{localStorage.setItem(this.k(),JSON.stringify(m))}catch(e){}}};
 let memAlive=null,memSlow=0,memLv=-1,memVis=null,memDead=null,memT=0;
-const memSave=()=>{if(memLv<0||!memVis)return;const m=MEM.get();let s='';for(let i=0;i<memVis.length;i++)s+=memVis[i]?'1':'0';m[memLv]={v:s.replace(/0+$/,''),d:[...memDead]};MEM.put(m)};
+const memSave=()=>{if(memLv<0||!memVis)return;const m=MEM.get();let s='';for(let i=0;i<memVis.length;i++)s+=memVis[i]?'1':'0';m[memLv]={v:s.replace(/0+$/,''),d:[...memDead],z:1};MEM.put(m)};
 HOOK.level.push(lv=>{try{memSave();memLv=-1;if(!L||L.bonus||G.endless||lv===6||lv===7)return;
   ents.forEach((e,i)=>e._i=i);memAlive=null;memLv=lv;memVis=new Uint8Array(L.W*L.H);memDead=new Set();
-  const old=MEM.get()[lv];if(old){for(let i=0;i<old.v.length;i++)if(old.v[i]==='1')memVis[i]=1;(old.d||[]).forEach(i=>memDead.add(i))}
+  let old=MEM.get()[lv];if(old&&!old.z&&G.done&&G.done[lv])old=null;/* a record from the first version did not keep earlier clearing */if(old){for(let i=0;i<old.v.length;i++)if(old.v[i]==='1')memVis[i]=1;(old.d||[]).forEach(i=>memDead.add(i))}
   if(!G.done||!G.done[lv])return;            // only once the temple has been cleared
   const near=(x,y)=>{const cx=Math.floor(x),cy=Math.floor(y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Y=cy+dy;if(X>=0&&Y>=0&&X<L.W&&Y<L.H&&memVis[Y*L.W+X])return true}return false};
   let gone=0;ents=ents.filter(e=>{const t=ET[e.t];if(!t||t.prop||e.t==='ladder')return true;

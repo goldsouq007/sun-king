@@ -4,6 +4,14 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.1, 18 December 2026
+- Gate of Dawn: the great gate opens at sunrise as you walk towards it
+- Gate of Dawn: a new guardian, the Keeper of the Dawn, guards the altar
+- Dawn birdsong in the courtyard
+- Gliding now moves at running speed, so the Great Chasm can be crossed on a phone
+- Light hints by default: unseen things show as ?
+- Smaller game file
+
 ## Version 1.0, 17 December 2026
 - New valley map laid out along the sun's journey: dawn in the east, night in the west
 - 13 temples in four seasons (Akhet, Peret, Shemu, Rebirth), opening one at a time

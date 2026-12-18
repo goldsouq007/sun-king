@@ -1420,7 +1420,7 @@ const ITEMS={
   bowl:{msg:'Flame bowl! Hold fire to pour flames. Press 5',fn:()=>{P.weapons[4]=true;addAmmo('oil',90);switchW(4)}},
   sandals:{msg:'Sandals of the Hare: you jump much higher',relic:1,fn:()=>{G.have.sandals=true}},
   mask:{msg:'Breath Mask: you can stay under water as long as you like',relic:1,fn:()=>{G.have.mask=true}},
-  feather:{msg:'Feather of Flight: hold jump in the air to glide',relic:1,fn:()=>{G.have.feather=true}},
+  feather:{msg:"Feather of Ma'at: hold jump in the air to glide",relic:1,fn:()=>{G.have.feather=true}},
   bkey:{msg:'Blue scarab key',fn:()=>{P.keys.blue=true}},
   gkey:{msg:'Gold scarab key',fn:()=>{P.keys.gold=true}},
   shard:{msg:'',relic:1,fn:()=>{}},
@@ -2563,7 +2563,7 @@ function contextHint(){const K=SET.keys,T=isTouch(),J=T?'Jump':kc(kName(K.jump))
   if(P.onGround){const ax=P.x+Math.cos(P.a)*.9,ay=P.y+Math.sin(P.a)*.9,a=cell(ax,ay);
     if(!a.s&&!a.door){const up=a.f-P.z,jumpH=G.have.sandals?1.1:.55;
       if(up>.45&&up<=jumpH)return`${J} jump up`;
-      if(up>jumpH&&up<1.6&&!G.have.sandals)return'Too high to jump. Sandals of Sobek would help';
+      if(up>jumpH&&up<1.6&&!G.have.sandals)return'Too high to jump from here';
       if((a.lava||(up<-2.5&&a.f<-3.5))&&!a.water){return G.have.feather?`${J} then hold ${J} to glide across`:G.have.sandals?`Run and ${J} to leap the gap`:'A chasm. Find a relic that lets you cross'}}}
   const ents2=ents.filter(e=>!e.dead&&ET[e.t].lightOnly&&Math.hypot(e.x-P.x,e.y-P.y)<7);if(ents2.length)return T?'Shadow wraith: tap Light (hold for a burst)':`Shadow wraith! ${kc('X')} tap: beam · hold: burst`;
   return''}
@@ -5911,6 +5911,47 @@ RELICFROM.feather='given when you clear the Hall of Osiris (temple 9)';
 // the explainer on the map says temples open one at a time
 {const _si=sunIntro;sunIntro=function(){_si();const d=$('sunIntro');if(d){const t=d.querySelector('.tip');if(t)t.innerHTML='Temples open <b>one at a time</b>, following the sun. Clear one and the next opens. Start with <b>1. Gate of Dawn</b>.'}}}
 
+/* ===== the Gate of Dawn as the showpiece temple =====
+   1. Sunrise: the great gate at the top of the stairs is shut; when you walk up the processional way, the first light
+      touches it and it grinds open.
+   2. The Keeper of the Dawn: a guardian waits in the Sanctum of the Gate; the altar wakes only when it falls.
+   3. Dawn birdsong in the open courtyard. */
+(function(){
+// ---- the guardian ----
+const base='guard',g={k:'g_dawn',name:'Keeper of the Dawn',hp:320,sz:1.85,x:{ranged:'fireball',rate:1.7,sp:1},tint:[[40,24,8],[190,140,60],[255,236,170]],
+  tip:'Slow, heavy blows and a sunfire bolt. Keep moving round the pillars and strike between his shots.'};
+const b=ET[base];ET[g.k]={...b,...g.x,hp:g.hp,sz:g.sz,boss:g.name,guardian:100,pain:.1,mass:1400};ENAME[g.k]=g.name;if(typeof BNAME!=='undefined')BNAME[g.k]=g.name;
+if(EMODEL[base]){EMODEL[g.k]={...EMODEL[base],tint:g.k,k:(EMODEL[base].k||1)};TINTS[g.k]=g.tint}
+if(typeof QMSWAP!=='undefined'&&QMSWAP[base])QMSWAP[g.k]={...QMSWAP[base]};
+if(typeof MODELS!=='undefined'&&MODELS[base])MODELS[g.k]=MODELS[base];
+for(const f of ['','0','1','2','3']){if(S['jackal'+f]!=null)S[g.k+f]=S['jackal'+f];if(SP['jackal'+f])SP[g.k+f]=SP['jackal'+f]}
+try{BEST.push([g.k,g.name,'Guardian of the Gate of Dawn, first of the temples.',g.tip])}catch(e){}
+// ---- the level ----
+const build=LEVELS[0];
+LEVELS[0]=()=>{const L=build();
+  // clear the sanctum for the duel: the guard, mummy and jackal that stood there make way for the Keeper
+  L.ents=L.ents.filter(e=>!(e.x>=26&&e.x<=33&&e.y>=3&&e.y<=9&&['jackal','mummy','guard'].includes(e.t)));
+  E(L,'g_dawn',28,7);L.needBoss=true;
+  // the great gate at the head of the stairs
+  lgate(L,6,13,'dawn',1,5.5);lgate(L,7,13,'dawn',1,5.5);L.dawnGate=true;
+  L.steles=(L.steles||[]).concat([{x:4.6,y:18.6,msg:'Carved above the processional way: "The gate opens to the first light. Walk towards the sun."'}]);
+  return L};
+const g0=BRIEF[0];if(g0)g0.goal='Walk to the gate at sunrise, find the blue key, defeat the Keeper of the Dawn, then reach the altar.';
+if(typeof GOALFULL!=='undefined')GOALFULL[0]='Walk to the gate at sunrise, find the blue key and open the blue door in the Great Hall for the Sandals of the Hare, jump up the high ledge, defeat the Keeper of the Dawn, then reach the altar.';
+// ---- sunrise and birdsong ----
+let gateT=-1,bird=0;
+HOOK.level.push(lv=>{gateT=-1;if(lv===0&&L.dawnGate&&G.done&&G.done[0]){openGates('dawn',true);gateT=99}});
+HOOK.update.push(dt=>{if(!L||LVI!==0||state!=='play')return;
+  if(L.dawnGate&&gateT<0&&P.y<20.5&&P.x>4&&P.x<9)gateT=0;
+  if(gateT>=0&&gateT<99){gateT+=dt;
+    if(gateT>.2&&gateT-dt<=.2){say('The first light of dawn touches the gate...',2.6);try{tone(220,1.6,'sine',.05,0,330);tone(330,1.6,'sine',.04,.25,495)}catch(e){}}
+    if(gateT>1.6&&gateT-dt<=1.6){openGates('dawn',true);P.shake=Math.max(P.shake||0,.5);try{noise(2.2,180,.08,'lowpass')}catch(e){}say('...and the Gate of Dawn grinds open.',2.6)}
+    if(gateT>4)gateT=99}
+  // dawn birdsong in the courtyard: little rising chirps now and then
+  if(typeof areaAt==='function'&&areaAt(P.x,P.y)==='Courtyard of Dawn'&&!(P.hurt>0)){bird-=dt;if(bird<=0){bird=1.5+Math.random()*3.5;
+    try{const f=2200+Math.random()*1400,n=2+(Math.random()*3|0);for(let i=0;i<n;i++)tone(f*(1+i*.06),.07,'sine',.018,i*.11,f*(1.25+i*.06))}catch(e){}}}});
+})();
+
 /* ===== "To find" checklist: a small button in the corner; tap it (or press L) to see what this temple holds and what you have found ===== */
 (function(){
 let SNAP=null;
@@ -5920,6 +5961,7 @@ function rows(){if(!L||!SNAP||SNAP.lv!==LVI||G.endless)return null;return tfRows
 function tfRows(){if(!L||!SNAP)return null;const g=G||{},n=k=>items.filter(i=>i.k===k).length,R=[];
   const bonus=typeof CLASSIC!=='undefined'&&CLASSIC[LVI]!=null;
   for(const k of ['bkey','gkey'])if(SNAP[k])R.push([KEYN[k],P.keys&&P.keys[k==='bkey'?'blue':'gold']?1:0,1,k]);
+  if(!bonus&&L.needBoss){const bt=['boss','apep','anubis','sobek','keeper','ammit'],bs=ents.filter(e=>bt.includes(e.t)||(ET[e.t]&&ET[e.t].guardian));if(bs.length){const b0=bs.find(e=>ET[e.t]&&ET[e.t].boss)||bs[0];R.push([(ET[b0.t]&&ET[b0.t].boss)||ENAME[b0.t]||'Guardian',bs.every(e=>e.dead)?1:0,1,'boss'])}}
   R.push([bonus?'Defeat the guardian':'Reach the altar',g.done&&g.done[LVI]&&!bonus?1:0,1,'altar']);
   const sh=(typeof SHARDS!=='undefined'&&SHARDS[LVI])||[];if(sh.length)R.push(['Sun Shards',sh.filter(k=>g.got&&g.got[k]).length,sh.length,'shard']);
   if(SNAP.idol)R.push(['Golden idol',SNAP.idol-n('idol'),SNAP.idol,'idol']);
@@ -5978,18 +6020,19 @@ setInterval(place,700);
 /* ===== the To-find list as pictures: one round tile per thing in this temple, dim until found, then lit gold with a tick =====
    Photos of real Egyptian objects (The Met, open access) where we have them; simple gold line drawings for the rest. */
 const TFSVG={
+ boss:'<svg viewBox="0 0 48 48"><path d="M10 36l3-18 7 8 4-12 4 12 7-8 3 18z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 40h28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="28" r="3" fill="currentColor"/></svg>',
  altar:'<svg viewBox="0 0 48 48"><circle cx="24" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M24 3v3M12 15h3M33 15h3M15.5 6.5l2 2M32.5 6.5l-2 2"/></g><path d="M12 28h24v4H12zM15 32h18v10H15zM10 42h28v3H10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
  shard:'<svg viewBox="0 0 48 48"><path d="M24 5l6 13 13 6-13 6-6 13-6-13-13-6 13-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>',
  feather:'<svg viewBox="0 0 48 48"><path d="M30 5C18 10 14 24 16 40l3-1c0-12 5-24 13-31" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 39L34 9M21 30l8-3M20 22l9-4M23 15l8-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 40l-3 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
  paint:'<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="18" cy="19" r="3.5" fill="currentColor"/><path d="M12 33l8-9 6 6 5-4 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
  engine:'<svg viewBox="0 0 48 48"><path d="M8 33V20h14v13M22 26h14l4 7H8M12 20v-6h6v6M28 26v-6h6v6M26 13c2-3 6-3 7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="32" cy="37" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'};
 const TFLABEL={bkey:'Blue key',gkey:'Gold key',altar:'Altar',shard:'Sun Shards',idol:'Golden idol',vessel:'Life Vessel',cartouche:'Cartouche',paint:'Paintings',engine:'Engine shed'};
-function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','altar'];const req=typeof RELICREQ!=='undefined'&&RELICREQ[LVI];if(req)P.splice(1,0,req);const a=R.filter(r=>P.includes(r[3])).sort((x,y)=>P.indexOf(x[3])-P.indexOf(y[3])),b=R.filter(r=>!P.includes(r[3]));return (a.length?'<div class="tfh">To progress</div>'+tfTiles(a,bonus):'')+(b.length?'<div class="tfh">To find <i>optional extras</i></div>'+tfTiles(b,bonus):'')}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tfTiles(R,bonus,split){if(split){const P=['bkey','gkey','boss','altar'];const req=typeof RELICREQ!=='undefined'&&RELICREQ[LVI];if(req)P.splice(1,0,req);const a=R.filter(r=>P.includes(r[3])).sort((x,y)=>P.indexOf(x[3])-P.indexOf(y[3])),b=R.filter(r=>!P.includes(r[3]));return (a.length?'<div class="tfh">To progress</div>'+tfTiles(a,bonus):'')+(b.length?'<div class="tfh">To find <i>optional extras</i></div>'+tfTiles(b,bonus):'')}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const seenAt=(x,y)=>{try{return !!seen[(y|0)*L.W+(x|0)]}catch(e){return false}};
-  const spotted=k=>{if(HINTFULL||['bkey','gkey','altar'].includes(k))return true;try{if(k==='paint')return (L.murals||[]).some(m=>seenAt(m.px??m.x,m.py??m.y));if(k==='engine')return (L.npc||[]).some(n=>n.k==='engine'&&seenAt(n.x,n.y));
+  const spotted=k=>{if(HINTFULL||['bkey','gkey','altar','boss'].includes(k))return true;try{if(k==='paint')return (L.murals||[]).some(m=>seenAt(m.px??m.x,m.py??m.y));if(k==='engine')return (L.npc||[]).some(n=>n.k==='engine'&&seenAt(n.x,n.y));
     if(k==='shard')return items.some(i=>i.k==='shard'&&seenAt(i.x,i.y));return items.some(i=>i.k===k&&seenAt(i.x,i.y))}catch(e){return false}};
   return '<div class="tfg">'+R.map(([t,a,b,k])=>{const done=a>=b;if(!done&&a===0&&!spotted(k))return `<div class="tft"><div class="tfc" style="--p:0deg"><span class="tfq">?</span></div><div class="tfl">?${b>1?` <i>0/${b}</i>`:''}</div></div>`;const frac=Math.max(0,Math.min(1,a/b)),ph=typeof OBJPHOTO!=='undefined'&&OBJPHOTO[k];
-    const icon=ph?`<img src="${ph}" alt="">`:(TFSVG[k]||TFSVG.shard);let lab=TFLABEL[k]||(typeof RELICN!=='undefined'&&RELICN[k])||t;if(k==='altar'&&bonus)lab='Guardian';
+    const icon=ph?`<img src="${ph}" alt="">`:(TFSVG[k]||TFSVG.shard);let lab=k==='boss'?t:TFLABEL[k]||(typeof RELICN!=='undefined'&&RELICN[k])||t;if(k==='altar'&&bonus)lab='Guardian';
     const sub=!HINTFULL?'':/ · /.test(t)?t.split(' · ').slice(1).join(' · '):(typeof RELICN!=='undefined'&&RELICN[k]?'relic':'');
     return `<div class="tft${done?' ok':''}" title="${esc(t)}"><div class="tfc" style="--p:${frac*360}deg">${icon}${done?'<b>✓</b>':''}</div><div class="tfl">${esc(lab)}${b>1?` <i>${a}/${b}</i>`:''}</div>${sub?`<div class="tfs">${esc(sub)}</div>`:''}</div>`}).join('')+'</div>'}
 (()=>{const st=document.createElement('style');st.textContent=`

@@ -5869,7 +5869,7 @@ HOOK.level.push(lv=>{try{memSave();memLv=-1;if(!L||L.bonus||G.endless||lv===6||l
   if(!G.done||!G.done[lv])return;            // only once the temple has been cleared
   const near=(x,y)=>{const cx=Math.floor(x),cy=Math.floor(y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Y=cy+dy;if(X>=0&&Y>=0&&X<L.W&&Y<L.H&&memVis[Y*L.W+X])return true}return false};
   let gone=0;ents=ents.filter(e=>{const t=ET[e.t];if(!t||t.prop||e.t==='ladder')return true;
-    if(t.boss||t.guardian||memDead.has(e._i)||near(e.x,e.y)){gone++;return false}return true});
+    if(!old||t.boss||t.guardian||memDead.has(e._i)||near(e.x,e.y)){if(e._i!=null)memDead.add(e._i);gone++;return false}return true});// no record (cleared before this was added): treat it all as cleared
   for(let i=0;i<L.cells.length;i++){const c=L.cells[i];if(c.amb&&memVis[i])c.amb.done=true}
   const n=k=>items.some(i=>i.k===k);if(n('bkey')){P.keys.blue=true;items=items.filter(i=>i.k!=='bkey')}if(n('gkey')){P.keys.gold=true;items=items.filter(i=>i.k!=='gkey')}
   setTimeout(()=>{if(state==='play')say('The way you cleared stays clear. Unexplored places still hold danger',3.2)},2500)}catch(e){console.warn('mem',e)}});
@@ -5877,6 +5877,7 @@ HOOK.update.push(dt=>{if(memLv!==LVI||!memVis||state!=='play')return;const cx=Ma
   memT-=dt;if(memT>0)return;memT=.25;const here=new Set();for(const e of ents)if(e._i!=null){if(e.dead)memDead.add(e._i);else here.add(e._i)}
   if(memAlive)for(const i of memAlive)if(!here.has(i))memDead.add(i);memAlive=here;memSlow-=.25;if(memSlow<=0){memSlow=3;memSave()}});
 addEventListener('pagehide',()=>{try{for(const e of ents)if(e.dead&&e._i!=null)memDead&&memDead.add(e._i);memSave()}catch(_){}});
+{const _ql=quickLoad;quickLoad=function(){const r=_ql.apply(this,arguments);try{if(G.done&&G.done[LVI]&&memDead&&memLv===LVI)ents=ents.filter(e=>{const t=ET[e.t];return !t||t.prop||e.t==='ladder'||!(t.boss||t.guardian||memDead.has(e._i))})}catch(e){}return r}}
 
 /* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
    Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.

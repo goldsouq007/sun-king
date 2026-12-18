@@ -5,6 +5,7 @@ Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_o
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
 ## Version 1.4, 19 December 2026
+- Temples cleared before this version come back fully cleared
 - Going back to a cleared temple: monsters you killed and places you walked stay clear, the boss never returns, and your keys stay with you; unexplored parts still hold monsters
 
 ## Version 1.3, 18 December 2026

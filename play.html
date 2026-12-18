@@ -1832,7 +1832,7 @@ function readPad(dt){const gp=(navigator.getGamepads?navigator.getGamepads():[])
   padPrev={};gp.buttons.forEach((x,i)=>padPrev[i]=x.pressed)}
 
 /* ================= quick save / load (save states) ================= */
-function quickSave(auto){if(G&&G.mut&&G.mut.classic&&!auto){say('Classic mode: you can only save at shrines',2);return}if(state!=='play'&&state!=='paused')return;if(G.endless||(LVI>=6&&LVI!==8&&LVI!==9)){if(!auto&&LVI!==7)say(LVI===6?'No saving in your own temple':'No saving in the Endless Trial',1.5);return}
+function quickSave(auto){if(G&&G.mut&&G.mut.classic&&!auto){say('Classic mode: you can only save at shrines',2);return}if(state!=='play'&&state!=='paused')return;if(G.endless||LVI===6||LVI===7){if(!auto&&LVI!==7)say(LVI===6?'No saving in your own temple':'No saving in the Endless Trial',1.5);return}
   const doors=[];L.cells.forEach((q,i)=>{if(q.door)doors.push([i,q.door.open,q.door.opening])});
   const pc={...P,check:P.check?{...P.check,s:L.shrines.indexOf(P.check.s)}:null};
   const snap={LVI,G,P:pc,ents:ents.filter(e=>!e.gone),items,doors,levers:(L.levers||[]).map(l=>l.on),seen:Array.from(seen),fountains:L.fountains.map(f=>f.full),time:G.time};
@@ -5787,7 +5787,12 @@ const cp=$('cProg');if(cp&&typeof showCover==='function'){const cb=document.crea
   ci.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ci.blur()});
   const cv=()=>{let has=false;try{has=hasSave()}catch(e){}cb.style.display=has?'flex':'none';const nm=slotName(SLOT);if(has)$('cPlay').textContent=nm?'Continue: '+nm:'Continue journey';if(document.activeElement!==ci)ci.value=nm};
   ci.addEventListener('input',()=>{setName(SLOT,ci.value);cv();paint()});
-  const _sc=showCover;showCover=function(){_sc();try{cv()}catch(e){}};try{cv()}catch(e){}}
+  // the saved spot inside a temple (Save game in the pause menu): a button to load it from the front page
+  const lb=document.createElement('button');lb.id='cLoad';lb.className=$('cPlay').className;lb.style.cssText='display:block;margin:8px auto 0;font-size:.85em;padding:.5em 1.2em;background:#1a140c;color:#f0d49a;border:1px solid #c9a050';
+  lb.addEventListener('click',e=>{e.stopPropagation();try{quickLoad()}catch(x){}});['pointerdown','mousedown','touchstart'].forEach(ev=>lb.addEventListener(ev,e=>e.stopPropagation()));
+  $('cPlay').after(lb);
+  const lv=()=>{let s=null;try{s=JSON.parse(localStorage.getItem(SK('qs'))||'null')}catch(e){}lb.hidden=!s;lb.style.display=s?'block':'none';if(s){const nm=slotName(SLOT);lb.textContent=`Load saved game${nm?': '+nm:''} · ${LNAMES[s.LVI]||'temple'}`}};
+  const _sc=showCover;showCover=function(){_sc();try{cv();lv()}catch(e){}};try{cv();lv()}catch(e){}}
 })();
 
 /* ===== bring a saved game from another copy of the game (the old copy inside Claude) =====

@@ -1581,7 +1581,7 @@ function use(){if(state!=='play')return;
   const q=frontDoor();
   if(q){const d=q.door;if(d.opening)return;
     if(d.kind==='push'){d.opening=true;d.slow=true;play('stone',.9)||sfx.door();P.secretsGot++;P.secretT=1.1;return}
-    if(d.kind==='lever'){if(d.col){say(`A ${d.col==='lb'?'blue':'gold'} gate. Strike a swap-stone in the maze to switch which colour stands open.`,2.5);return}say(L.levers&&L.levers.some(l=>l.id===d.lid)?'This gate is worked by a lever somewhere in the temple':'This gate is worked by a pressure plate somewhere nearby');sfx.deny();return}
+    if(d.kind==='lever'){if(d.col){say(`A ${d.col==='lb'?'blue':'gold'} gate. Strike a swap-stone in the maze to switch which colour stands open.`,2.5);return}if(!(L.levers&&L.levers.some(l=>l.id===d.lid))&&plateTrapped(d.lid)){openGates(d.lid,true);L.plates=L.plates||{};L.plates[d.lid]=6;sfx.door();say('You heave the gate open from inside. Quick, 6 seconds!',2.5);return}say(L.levers&&L.levers.some(l=>l.id===d.lid)?'This gate is worked by a lever somewhere in the temple':'This gate is worked by a pressure plate somewhere nearby');sfx.deny();return}
     if(d.kind==='crack'){say('A cracked wall. A scarab bomb could break it');sfx.deny();return}
     if(d.kind==='blue'&&!P.keys.blue){say('Sealed. It needs the blue scarab key');sfx.deny();return}
     if(d.kind==='gold'&&!P.keys.gold){say('Sealed. It needs the gold scarab key');sfx.deny();return}
@@ -1965,6 +1965,11 @@ function facing(p,r){const d=Math.hypot(p.x-P.x,p.y-P.y);if(d>r)return false;if(
 function nearLever(){if(!L.levers)return null;for(const l of L.levers){const d=Math.hypot(l.x-P.x,l.y-P.y);if(d>1.3)continue;let da=Math.atan2(l.y-P.y,l.x-P.x)-P.a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<.9)return l}return null}
 function openGates(id,on){L.ctl=L.ctl||{};L.ctl[id]=on;for(const q of L.cells)if(q.door&&q.door.lid===id){if(on){q.door.opening=true;q.door.closing=false;q.door.slow=true}else{q.door.opening=false;q.door.closing=true}}}
 let plateTick=0;
+// are you shut in on the far side of a plate gate? (no way back to its plate without passing the gate)
+function plateTrapped(id){const W=L.W,H=L.H,seen=new Uint8Array(W*H),s=(P.y|0)*W+(P.x|0),q=[s];seen[s]=1;
+  while(q.length){const i=q.pop(),c=L.cells[i];if(c.plate&&c.plate.id===id)return false;const x=i%W,y=i/W|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx,n=L.cells[j];if(seen[j]||(n.s&&!n.door))continue;if(n.door&&n.door.lid===id)continue;seen[j]=1;q.push(j)}}
+  return true}
 function updatePlates(dt){if(!L.plates)L.plates={};const q=cell(P.x,P.y);
   if(q.amb&&!q.amb.done&&P.onGround&&Math.abs(P.z-q.f)<.25){q.amb.done=true;sfx.boss();say('AMBUSH!',2);P.shake=.3;for(const tp of q.amb.list){for(let k=0;k<30;k++){const a=Math.random()*6.283,r=2.2+Math.random()*2,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r,c=cell(x,y);if(c.s||c.lava||c.door||c.water!=null||Math.abs(c.f-q.f)>.6||!los2(P.x,P.y,x,y))continue;const e=spawnEnt(tp,x,y);e.wave=false;break}}}
   if(q.plate&&P.onGround&&Math.abs(P.z-q.f)<.2){const p=q.plate;if(!(L.plates[p.id]>0)){openGates(p.id,true);play('stone',.6,1.3)||sfx.door();say(`A gate opens! You have ${p.t} seconds`,2)}L.plates[p.id]=p.t}

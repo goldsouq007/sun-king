@@ -5859,6 +5859,24 @@ const ITEMINFO={health:'Life blood · +25 life',vessel:'Life Vessel · +20 maxim
   const st=L.stat||{},sg=P.secretsGot||0;if(st.secrets)(sg>=st.secrets?done:left).push(`Secret areas ${sg}/${st.secrets}`);
   const col=(h,a,c)=>`<div style="min-width:180px"><b style="color:${c}">${h}</b>${a.length?a.map(x=>`<div>${x}</div>`).join(''):'<div style="opacity:.6">Nothing</div>'}</div>`;
   box.innerHTML=col('✓ You did',done,'#9fdc7a')+col('Still left here',left,'#f0b04a')+(left.length?`<div style="width:100%;text-align:center;opacity:.8;font-size:13px">Come back any time from the valley map to finish these.</div>`:'')}catch(e){console.warn('tl',e)}return r}}
+/* a cleared temple remembers you: what you killed and where you walked stays clear; unexplored parts keep their monsters; the boss never returns */
+const MEM={k:()=>SK('mem'),get(){try{return JSON.parse(localStorage.getItem(this.k())||'{}')}catch(e){return{}}},put(m){try{localStorage.setItem(this.k(),JSON.stringify(m))}catch(e){}}};
+let memAlive=null,memSlow=0,memLv=-1,memVis=null,memDead=null,memT=0;
+const memSave=()=>{if(memLv<0||!memVis)return;const m=MEM.get();let s='';for(let i=0;i<memVis.length;i++)s+=memVis[i]?'1':'0';m[memLv]={v:s.replace(/0+$/,''),d:[...memDead]};MEM.put(m)};
+HOOK.level.push(lv=>{try{memSave();memLv=-1;if(!L||L.bonus||G.endless||lv===6||lv===7)return;
+  ents.forEach((e,i)=>e._i=i);memAlive=null;memLv=lv;memVis=new Uint8Array(L.W*L.H);memDead=new Set();
+  const old=MEM.get()[lv];if(old){for(let i=0;i<old.v.length;i++)if(old.v[i]==='1')memVis[i]=1;(old.d||[]).forEach(i=>memDead.add(i))}
+  if(!G.done||!G.done[lv])return;            // only once the temple has been cleared
+  const near=(x,y)=>{const cx=Math.floor(x),cy=Math.floor(y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Y=cy+dy;if(X>=0&&Y>=0&&X<L.W&&Y<L.H&&memVis[Y*L.W+X])return true}return false};
+  let gone=0;ents=ents.filter(e=>{const t=ET[e.t];if(!t||t.prop||e.t==='ladder')return true;
+    if(t.boss||t.guardian||memDead.has(e._i)||near(e.x,e.y)){gone++;return false}return true});
+  for(let i=0;i<L.cells.length;i++){const c=L.cells[i];if(c.amb&&memVis[i])c.amb.done=true}
+  const n=k=>items.some(i=>i.k===k);if(n('bkey')){P.keys.blue=true;items=items.filter(i=>i.k!=='bkey')}if(n('gkey')){P.keys.gold=true;items=items.filter(i=>i.k!=='gkey')}
+  setTimeout(()=>{if(state==='play')say('The way you cleared stays clear. Unexplored places still hold danger',3.2)},2500)}catch(e){console.warn('mem',e)}});
+HOOK.update.push(dt=>{if(memLv!==LVI||!memVis||state!=='play')return;const cx=Math.floor(P.x),cy=Math.floor(P.y);if(cx>=0&&cy>=0&&cx<L.W&&cy<L.H)memVis[cy*L.W+cx]=1;
+  memT-=dt;if(memT>0)return;memT=.25;const here=new Set();for(const e of ents)if(e._i!=null){if(e.dead)memDead.add(e._i);else here.add(e._i)}
+  if(memAlive)for(const i of memAlive)if(!here.has(i))memDead.add(i);memAlive=here;memSlow-=.25;if(memSlow<=0){memSlow=3;memSave()}});
+addEventListener('pagehide',()=>{try{for(const e of ents)if(e.dead&&e._i!=null)memDead&&memDead.add(e._i);memSave()}catch(_){}});
 
 /* ===== the sun's journey: temples follow one day of Ra, grouped into the three Egyptian seasons =====
    Akhet (Flood): dawn to morning. Peret (Growth): noon to afternoon. Shemu (Harvest): sunset into the night of the underworld.

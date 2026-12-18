@@ -4,6 +4,9 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.4, 19 December 2026
+- Going back to a cleared temple: monsters you killed and places you walked stay clear, the boss never returns, and your keys stay with you; unexplored parts still hold monsters
+
 ## Version 1.3, 18 December 2026
 - Fixed: the Sun-Born screen could stay on screen and block Continue
 - Fixed: an older saved game could leave the Sandals missing in the Gate of Dawn

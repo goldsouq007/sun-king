@@ -1613,7 +1613,7 @@ function update(dt){
   const here=cell(P.x,P.y),surf=here.water,jump=keys[K.jump]||keys.KeyC||touchJump||padJump,down=keys[K.down]||keys.ControlLeft||padDown;
   P.swim=surf!=null&&P.z<surf-.42;
   if(P.swim&&!P.wasSwim&&P.vz<-1.5)sfx.splash();P.wasSwim=P.swim;
-  const run=keys[K.run]||keys.ShiftRight;let sp=(P.swim?2.6:run?4.4:3.2)*((HEROES[G.hero]||HEROES.s).sp);if(!P.swim&&surf!=null&&P.z<surf)sp*=.65;if(PWR('swift'))sp*=1.15;if(P.swim&&PWR('breath'))sp*=1.4;
+  const run=keys[K.run]||keys.ShiftRight;let sp=(P.swim?2.6:(run||P.glide)?4.4:3.2)*((HEROES[G.hero]||HEROES.s).sp);if(!P.swim&&surf!=null&&P.z<surf)sp*=.65;if(PWR('swift'))sp*=1.15;if(P.swim&&PWR('breath'))sp*=1.4;
   if(P.glide)sp=Math.max(sp,4.4);
   const step=P.swim?1.05:P.onGround?.45:.5;
   if(P.onGround&&!P.swim){const mv=Math.min(.5,Math.hypot(P.x-(P.slx??P.x),P.y-(P.sly??P.y)));P.stepD=(P.stepD||0)+mv;if(P.stepD>.62){P.stepD=0;const q=cell(P.x,P.y);stepSnd(q.water!=null&&q.water>P.z?'water':(q.ft===T.sandfloor||L.sky&&q.sky&&LVI===4)?'sand':(q.ft===T.gold)?'metal':'stone')}}P.slx=P.x;P.sly=P.y;

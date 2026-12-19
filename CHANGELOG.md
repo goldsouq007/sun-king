@@ -4,6 +4,12 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 2.1, 19 December 2026
+- Gold carvings: each temple has a trail of glowing gold carvings; reading one gives a short clue for your next step and circles that area on your map with a "?"
+- The arrow locks on once you walk into the circled area (or have seen the target)
+- Ordinary paintings keep their story, wisdom and secret walls, and no longer switch the arrow on
+- Stuck?: the first tap for a new goal points you to the nearest gold carving
+
 ## Version 2.0, 19 December 2026
 - Every altar is sealed until you win that temple's tribute zone (Cartouche, hidden portal) and bring back its sigil
 - The goal arrow is earned: it only points at places you have seen; until then it says "Explore"

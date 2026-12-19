@@ -4,6 +4,11 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.6, 19 December 2026
+- New 💡 Stuck? button in every temple: each tap gives a clearer hint (a nudge, then the room, then a ring on your map)
+- Hints also point to the bonus portal once you hold the Cartouche
+- Full walkthrough with maps of every temple (spoilers), linked from the front page
+
 ## Version 1.5, 19 December 2026
 - Temple maps remember what you explored, between visits
 - On the temple map, things you found show in colour with a tick; things seen but not found are grey

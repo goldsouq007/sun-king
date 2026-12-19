@@ -6156,6 +6156,40 @@ function showAxis(){let ov=$('axOv');if(!ov){ov=document.createElement('div');ov
   ov.innerHTML=axisHTML();ov.hidden=false;$('axGo').onclick=()=>{ov.remove()}}
 (function(){const v=$('valley');if(!v)return;const b=document.createElement('button');b.id='axBtn';b.type='button';b.textContent='☀ Road to the Axis';b.style.cssText='position:absolute;right:13.5%;top:4.6%;z-index:6;font:600 13px system-ui;color:#ffe3a0;background:#1a1008e0;border:1px solid #c0902e;border-radius:8px;padding:9px 13px;cursor:pointer';b.onclick=e=>{e.stopPropagation();showAxis()};v.appendChild(b)})();
 
+/* ===== "Stuck?" button: each tap gives a clearer hint about the next thing to do ===== */
+(function(){let tgt=null,tier=0,mark=null,btn=null;
+  const NUDGE={bkey:'A blue scarab key is still hidden here: it opens the blue doors.',gkey:'A gold scarab key is still out there: it opens the gold doors.',
+    sandals:'Something here would let you jump much higher.',mask:'This temple holds a way to breathe under water.',feather:'Something here would let you glide across gaps.',tablet:'An old relic of knowledge rests in this temple.',ankh:'A relic of life rests in this temple.',
+    boss:'The guardian of this temple still lives. The altar sleeps until it falls.',altar:'Everything is ready. Find the altar and touch it.',
+    shard:'A Sun Shard still glints somewhere in this temple.',vessel:'A Life Vessel is still hidden here.',idol:'A golden idol is still hidden here.',cartouche:'A Cartouche is hidden here: it opens this temple\'s bonus level.',portal:'You hold this temple\'s Cartouche. Its bonus portal is somewhere here: step through it to play the tribute level.',
+    push:'One of the walls here is not what it seems. Walk up to odd-looking walls and press E (Use).',crack:'A cracked wall here hides something. Throw a scarab bomb (4) at it.'};
+  const dir=(x,y)=>{const a=Math.atan2(-(y-P.y),x-P.x),i=Math.round(a/(Math.PI/4));return ['east','north-east','north','north-west','west','south-west','south','south-east'][(i+8)%8]};
+  function pick(){const c=[],D=(x,y)=>Math.hypot(x-P.x,y-P.y),done=G.done&&G.done[LVI];
+    const has=k=>items.find(i=>i.k===k);
+    let blueDoor=false,goldDoor=false;for(const q of L.cells)if(q.door&&!q.door.open){if(q.door.kind==='blue')blueDoor=true;if(q.door.kind==='gold')goldDoor=true}
+    if(!done){if(blueDoor&&!P.keys.blue&&has('bkey'))c.push([0,'bkey',has('bkey')]);if(goldDoor&&!P.keys.gold&&has('gkey'))c.push([0,'gkey',has('gkey')]);
+      const rq=typeof RELICREQ!=='undefined'&&RELICREQ[LVI];if(rq&&!G.have[rq]&&has(rq))c.push([0,rq,has(rq)]);
+      if(!c.length){const b=ents.find(e=>!e.dead&&ET[e.t]&&(ET[e.t].guardian||ET[e.t].boss));if(b&&L.needBoss)c.push([1,'boss',b]);else if(L.altar)c.push([2,'altar',L.altar])}}
+    if(done||!c.length){for(const it of items)if(['shard','vessel','idol','cartouche','sandals','mask','feather','tablet','ankh'].includes(it.k)&&!(G.have&&G.have[it.k]))c.push([3,it.k,it]);
+      const bg=L.bonusGate;if(bg&&G.bkeys&&G.bkeys[LVI]&&typeof BONUS_OF!=='undefined'&&!(G.done&&G.done[BONUS_OF[LVI]]))c.push([2,'portal',bg]);
+      for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const q=L.cells[y*L.W+x];if(q.door&&(q.door.kind==='push'||q.door.kind==='crack')&&!q.door.open&&!q.door.opening)c.push([4,q.door.kind,{x:x+.5,y:y+.5}])}}
+    c.sort((a,b)=>a[0]-b[0]||D(a[2].x,a[2].y)-D(b[2].x,b[2].y));return c[0]?{k:c[0][1],o:c[0][2]}:null}
+  function ask(){if(state!=='play'||!L||!P)return;const still=tgt&&(tgt.k==='boss'?!tgt.o.dead:tgt.k==='altar'||tgt.k==='portal'||tgt.k==='push'||tgt.k==='crack'?true:items.includes(tgt.o));
+    const n=pick();if(!n){say('Nothing left to find here. Well done!',2.5);return}
+    if(!still||!tgt||n.o!==tgt.o){tgt=n;tier=0}tier=Math.min(tier+1,3);const o=tgt.o;
+    if(tier===1)say('💡 '+NUDGE[tgt.k],5);
+    else if(tier===2){const a=areaAt(o.x,o.y),d=Math.round(Math.hypot(o.x-P.x,o.y-P.y)),hi=(cell(o.x,o.y).f-cell(P.x,P.y).f)>1.2;
+      say(`💡 ${a?`Look in the ${a}, `:''}to the ${dir(o.x,o.y)}, about ${d} steps away${hi?', up high':''}.`,5)}
+    else{mark={x:o.x,y:o.y};try{const ar=(L.areas||[]).find(r=>o.x>=r[0]&&o.x<=r[2]+1&&o.y>=r[1]&&o.y<=r[3]+1);for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const inA=ar?(x>=ar[0]&&x<=ar[2]&&y>=ar[1]&&y<=ar[3]):Math.hypot(x+.5-o.x,y+.5-o.y)<3.5;if(inA)seen[y*L.W+x]=1}}catch(e){}showMap=true;hudDirty=true;say('💡 Marked on your map with a pulsing ring. Press M or 🗺 Map to close it.',5)}
+    btn.textContent=tier<3?'💡 Stuck? (more)':'💡 Stuck?'}
+  HOOK.level.push(()=>{tgt=null;tier=0;mark=null;if(btn)btn.textContent='💡 Stuck?'});
+  {const _dm=drawMap;drawMap=function(){_dm();try{if(!mark)return;const g=hx,s=Math.min((HW-40)/L.W,(HH-80)/L.H),ox=(HW-L.W*s)/2,oy=50,x=ox+mark.x*s,y=oy+mark.y*s,r=12+5*Math.sin(performance.now()/180);
+    g.strokeStyle='#ff4a4a';g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.beginPath();g.arc(x,y,r+8,0,7);g.globalAlpha=.4;g.stroke();g.globalAlpha=1;hudDirty=true}catch(e){}}}
+  setInterval(()=>{const t=$('mapBtn2');if(!btn){btn=document.createElement('button');btn.id='stuckBtn';btn.type='button';btn.textContent='💡 Stuck?';btn.style.cssText='position:absolute;top:24%;z-index:25;font:600 13px system-ui;color:#f0d49a;background:#140e07d9;border:1px solid #8a6a34;border-radius:16px;padding:6px 12px;cursor:pointer;box-shadow:0 2px 8px #0008';
+      glc.parentNode.appendChild(btn);['pointerdown','mousedown','touchstart','mouseup','pointerup'].forEach(ev=>btn.addEventListener(ev,e=>e.stopPropagation()));btn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();ask()})}
+    btn.hidden=!t||t.hidden;if(t&&!t.hidden)btn.style.left=`${t.offsetLeft+t.offsetWidth+8}px`},700);
+  window.__stuck=ask})();
+
 /* ===== the To-find list as pictures: one round tile per thing in this temple, dim until found, then lit gold with a tick =====
    Photos of real Egyptian objects (The Met, open access) where we have them; simple gold line drawings for the rest. */
 const TFSVG={

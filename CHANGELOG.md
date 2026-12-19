@@ -4,6 +4,12 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 2.0, 19 December 2026
+- Every altar is sealed until you win that temple's tribute zone (Cartouche, hidden portal) and bring back its sigil
+- The goal arrow is earned: it only points at places you have seen; until then it says "Explore"
+- Carvings and wall paintings now guide you: reading one reveals the way to your next goal and turns the arrow on
+- The temple list shows the sigil step; the walkthrough explains the sealed altars
+
 ## Version 1.9, 19 December 2026
 - All 13 temples are now interlinked: each has a hidden passage near its start, sealed by a relic (Tablet, Feather, Mask or Sandals)
 - Each passage leads into a sealed wing of the next temple on the sun path (the Sanctum's leads back to the Gate of Dawn), with a Sun Chest (+10 max life, 100 gold)

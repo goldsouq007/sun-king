@@ -6217,7 +6217,7 @@ Object.assign(ET,{
   dz_sarg:{pain:.5,mass:400,hp:120,sp:2.5,dmg:14,melee:1,sz:1.1,rate:1,kind:'walk'}});
 Object.assign(ENAME,{dz_poss:'Former human',dz_spos:'Shotgun soldier',dz_troo:'Serpentipede',dz_sarg:'Flesh worm'});if(typeof BNAME!=='undefined')Object.assign(BNAME,{dz_poss:'Former human',dz_spos:'Shotgun soldier',dz_troo:'Serpentipede',dz_sarg:'Flesh worm'});
 if(typeof GIBC!=='undefined')Object.assign(GIBC,{dz_poss:['#8a1a10','#3a2a1a'],dz_spos:['#8a1a10','#1a1a1a'],dz_troo:['#8a1a10','#5a3a10'],dz_sarg:['#c05060','#8a1a10']});
-const DMITEM={health:'STIMA',ammo:'CLIPA',armor:'ARM1A',bkey:'BKEYA',gkey:'YKEYA'};
+const DMITEM={revolver:'SHOTA',staff:'MGUNA',health:'STIMA',ammo:'CLIPA',armor:'ARM1A',bkey:'BKEYA',gkey:'YKEYA'};
 const DMSET={dz_poss:'poss',dz_spos:'spos',dz_troo:'troo',dz_sarg:'sarg',g_warden:'bos2'};
 const DMFR={poss:{w:'ABCD',a:'EF',p:'G',d:'HIJKL'},spos:{w:'ABCD',a:'EF',p:'G',d:'HIJKL'},troo:{w:'ABCD',a:'EFG',p:'H',d:'IJKLM'},sarg:{w:'ABCD',a:'EFG',p:'H',d:'IJKLMN'},bos2:{w:'ABCD',a:'EFG',p:'H',d:'IJKLMNO'}};
 const DMSND={poss:['posit1','popain','podth1'],spos:['posit1','popain','podth1'],troo:['bgsit1','popain','bgdth1'],sarg:['sgtsit','dmpain','sgtdth'],bos2:['brssit','dmpain','brsdth']};
@@ -6255,19 +6255,19 @@ HOOK.update.push(dt=>{if(!dmActive()||state!=='play')return;
     }
   // toxic slime: a little damage while you stand in it, as in Doom
   const q=cell(P.x,P.y);if(q.dmSlime&&P.z<=q.f+.05&&!P.fly){DM.slT=(DM.slT||0)-dt;if(DM.slT<=0){DM.slT=1;hurtPlayer(5,'toxic slime')}}else DM.slT=.4});
-HOOK.level.push(lv=>{DM.corpses.length=0;if(lv===DMV&&L&&L.doomish)for(const e of ents)if(e.elite&&DMSET[e.t]){e.elite=false;e.hp=e.max=Math.round(e.hp/2)}dmSwap(lv===DMV&&L&&L.doomish)});
+HOOK.level.push(lv=>{DM.corpses.length=0;if(lv===DMV&&L&&L.doomish)for(const e of ents)if(e.elite&&DMSET[e.t]){e.elite=false;e.hp=e.max=Math.round(e.hp/2)}dmSwap(lv===DMV&&L&&L.doomish);if(lv===DMV&&L&&L.doomish&&P.weapons[1])setTimeout(()=>{try{switchW(1)}catch(e){}},50)});
 /* sounds and messages change while you are inside */
-let DM_WN=null,DM_SFX=null,DM_MSG=null;const DMMSG={health:'Picked up a medikit.',ammo:'Picked up some ammo.',armor:'Picked up the armor.',bkey:'Picked up a blue keycard.',gkey:'Picked up a yellow keycard.'};
-const DMINFO={health:'Medikit · +25 health',ammo:'Ammo',armor:'Armor · soaks up damage',bkey:'Blue keycard · opens blue doors',gkey:'Yellow keycard · opens yellow doors'};let DM_INFO=null;function dmSwap(on){if(on===DM.on)return;DM.on=on;dmSounds();
-  if(on){DM_SFX={...sfx};sfx.swing=()=>dmPlay('punch',.8);sfx.gun=()=>dmPlay('pistol',.75);sfx.staff=()=>dmPlay('shotgn',.8);sfx.flame=()=>dmPlay('pistol',.55);sfx.door=()=>dmPlay('doropn',.8);
-    sfx.pick=()=>dmPlay('itemup',.8);sfx.hurt=()=>dmPlay('plpain',.8);sfx.deny=()=>dmPlay('noway',.8);if(sfx.relic)sfx.relic=()=>dmPlay('getpow',.9);DM_MSG={};for(const k in DMMSG)if(ITEMS[k]){DM_MSG[k]=ITEMS[k].msg;ITEMS[k].msg=DMMSG[k]}if(typeof ITEMINFO!=='undefined'){DM_INFO={};for(const k in DMINFO){DM_INFO[k]=ITEMINFO[k];ITEMINFO[k]=DMINFO[k]}}DM_WN=[WNAMES.slice(),typeof WSHORT!=='undefined'?WSHORT.slice():null];WNAMES.splice(0,7,'Fist','Pistol','Shotgun','Scarab bombs','Chaingun','Chaingun','Super shotgun');if(typeof WSHORT!=='undefined')WSHORT.splice(0,7,'Fist','Pistol','Shotgun','Bombs','Chaingun','Chaingun','Super');mkDmHud();DM.cv.hidden=false;try{refreshWAtlasNow()}catch(e){}document.body.classList.add('dmmode')}
-  else{if(DM_WN){WNAMES.splice(0,7,...DM_WN[0]);if(DM_WN[1])WSHORT.splice(0,7,...DM_WN[1])}if(DM_SFX)Object.assign(sfx,DM_SFX);if(DM_MSG)for(const k in DM_MSG)ITEMS[k].msg=DM_MSG[k];if(DM_INFO)for(const k in DM_INFO)ITEMINFO[k]=DM_INFO[k];if(DM.cv)DM.cv.hidden=true;document.body.classList.remove('dmmode')}}
+const dmBar=()=>{try{document.querySelectorAll('#wbar .ws').forEach((b,i)=>{const t=b.querySelector('b');if(t)t.textContent=WSHORT[i]})}catch(e){}};let DM_WN=null,DM_SFX=null,DM_MSG=null;const DMMSG={revolver:'You got the shotgun! Press 2',staff:'A chaingun! Press 3',health:'Picked up a medikit.',ammo:'Picked up some ammo.',armor:'Picked up the armor.',bkey:'Picked up a blue keycard.',gkey:'Picked up a yellow keycard.'};
+const DMINFO={revolver:'Shotgun · weapon 2',staff:'Chaingun · weapon 3',health:'Medikit · +25 health',ammo:'Ammo',armor:'Armor · soaks up damage',bkey:'Blue keycard · opens blue doors',gkey:'Yellow keycard · opens yellow doors'};let DM_INFO=null;function dmSwap(on){if(on===DM.on)return;DM.on=on;dmSounds();
+  if(on){DM_SFX={...sfx};sfx.swing=()=>dmPlay('punch',.8);sfx.gun=()=>dmPlay('shotgn',.8);sfx.staff=()=>dmPlay('pistol',.7);sfx.flame=()=>dmPlay('pistol',.55);sfx.door=()=>dmPlay('doropn',.8);
+    sfx.pick=()=>dmPlay('itemup',.8);sfx.hurt=()=>dmPlay('plpain',.8);sfx.deny=()=>dmPlay('noway',.8);if(sfx.relic)sfx.relic=()=>dmPlay('getpow',.9);DM_MSG={};for(const k in DMMSG)if(ITEMS[k]){DM_MSG[k]=ITEMS[k].msg;ITEMS[k].msg=DMMSG[k]}if(typeof ITEMINFO!=='undefined'){DM_INFO={};for(const k in DMINFO){DM_INFO[k]=ITEMINFO[k];ITEMINFO[k]=DMINFO[k]}}DM_WN=[WNAMES.slice(),typeof WSHORT!=='undefined'?WSHORT.slice():null];WNAMES.splice(0,7,'Fist','Shotgun','Chaingun','Scarab bombs','Plasma chaingun','Ring chaingun','Super shotgun');if(typeof WSHORT!=='undefined')WSHORT.splice(0,7,'Fist','Shotgun','Chaingun','Bombs','Plasma','Ring','Super');dmBar();mkDmHud();DM.cv.hidden=false;try{refreshWAtlasNow()}catch(e){}document.body.classList.add('dmmode')}
+  else{if(DM_WN){WNAMES.splice(0,7,...DM_WN[0]);if(DM_WN[1])WSHORT.splice(0,7,...DM_WN[1]);dmBar()}if(DM_SFX)Object.assign(sfx,DM_SFX);if(DM_MSG)for(const k in DM_MSG)ITEMS[k].msg=DM_MSG[k];if(DM_INFO)for(const k in DM_INFO)ITEMINFO[k]=DM_INFO[k];if(DM.cv)DM.cv.hidden=true;document.body.classList.remove('dmmode')}}
 {const _say=say;say=function(t,d){if(DM.on&&typeof t==='string')t=t.replace(/blue scarab key/g,'blue keycard').replace(/gold scarab key/g,'yellow keycard');return _say(t,d)}}
 /* --- the flat weapon and the status bar, drawn on a 320x200 overlay like the original --- */
 function mkDmHud(){if(DM.cv)return;const c=document.createElement('canvas');c.id='dmHud';c.width=960;c.height=600;
   c.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;';glc.parentNode.insertBefore(c,glc.nextSibling);DM.cv=c;DM.g=c.getContext('2d');DM.g.setTransform(3,0,0,3,0,0);DM.g.imageSmoothingQuality='high';
   const st=document.createElement('style');st.textContent='body.dmmode #hudc{clip-path:inset(0 0 16% 0)}';document.head.appendChild(st)}
-const DMW={0:'pung',3:'pung',1:'pisg',2:'shtg',6:'shtg',4:'chgg',5:'chgg'};// fist, pistol, shotgun, chaingun
+const DMW={0:'pung',3:'pung',1:'shtg',2:'chgg',6:'shtg',4:'chgg',5:'chgg'};// fist, pistol, shotgun, chaingun
 function dmBlit(g,n,x,y){const s=DM.wpn[n];if(!s||!s.im.complete)return;g.drawImage(s.im,x,y,s.w,s.h)}
 function dmNum(g,v,xr,y,big=true){const s=String(Math.max(0,Math.round(v)));let x=xr;for(let i=s.length-1;i>=0;i--){const n=(big?'sttnum':'stysnum')+s[i],w=DM.wpn[n]?DM.wpn[n].w:(big?14:4);x-=w;dmBlit(g,n,x,y)}}
 HOOK.update.push(dt=>{if(!DM.on||!DM.g)return;const g=DM.g;g.clearRect(0,0,320,200);g.imageSmoothingEnabled=true;if(state!=='play'&&state!=='paused')return;
@@ -6282,7 +6282,7 @@ HOOK.update.push(dt=>{if(!DM.on||!DM.g)return;const g=DM.g;g.clearRect(0,0,320,2
   const W=DM.wpn[base+fr+'0'];if(W){const A=DM.wpn[base+'a0']||W,dx=W.ox-A.ox,dy=W.oy-A.oy,x=160-A.w/2+bx-dx,y=168-A.h+4+by-dy+(P.kick>.5&&t>.6?(P.kick-.5)*60:0);
     if(fl){const Fs=DM.wpn[fl];if(Fs)dmBlit(g,fl,160-A.w/2+bx-(Fs.ox-A.ox),168-A.h+4+by-(Fs.oy-A.oy))}dmBlit(g,base+fr+'0',x,y)}
   // status bar
-  dmBlit(g,'stbar',0,168);dmNum(g,(P.w===1?P.ammo.bullets:P.w===2||P.w===6?(P.ammo.charges??P.ammo.power):P.w===4?P.ammo.oil:P.w===5?P.ammo.rings:0)||0,44,171);
+  dmBlit(g,'stbar',0,168);dmNum(g,(P.w===1?P.ammo.bullets:P.w===2?P.ammo.charges:P.w===6?P.ammo.power:P.w===4?P.ammo.oil:P.w===5?P.ammo.rings:0)||0,44,171);
   dmNum(g,P.hp,90,171);dmBlit(g,'sttprcnt',90,171);dmBlit(g,'starms',104,168);
   const own=[1,!!P.weapons[1],!!P.weapons[2],!!P.weapons[4]||!!P.weapons[5],!!P.weapons[6],!!P.weapons[3]];for(let i=0;i<6;i++){const n=(own[i]?'stysnum':'stgnum')+(i+2);dmBlit(g,DM.wpn[n]?n:'stysnum'+(i+2),111+(i%3)*12,172+Math.floor(i/3)*10)}
   dmNum(g,P.armor||0,221,171);dmBlit(g,'sttprcnt',221,171);
@@ -6326,7 +6326,7 @@ function steelVault(){const c=CLASSIC[DMV],D=DM.T;
   // pickups (Doom look, same effects as the game's own)
   const IT=(k,x,y,dm,s)=>{I(L,k,x,y);const it=L.items[L.items.length-1];it.dm=dm;if(s)it.dmS=s};
   IT('health',7.5,18.5,'MEDIA');IT('ammo',7.5,14.5,'CLIPA');IT('health',13.5,8.5,'STIMA');IT('ammo',26,8.5,'SHELA');IT('armor',10,11,'ARM1A');IT('ammo',9.5,12,'SHELA');IT('armor',11,10.5,'ARM2A');
-  IT('bkey',19.5,3.5,'BKEYA');IT('health',23.5,5.5,'MEDIA');IT('ammo',15.5,5.5,'CLIPA');
+  IT('revolver',14.5,20.5,'SHOTA');IT('staff',39.5,4.5,'MGUNA');IT('bkey',19.5,3.5,'BKEYA');IT('health',23.5,5.5,'MEDIA');IT('ammo',15.5,5.5,'CLIPA');
   IT('gkey',40,3.5,'YKEYA');IT('health',38.5,4.5,'STIMA');IT('ammo',32.5,19.5,'SHELA');IT('health',34.5,26.5,'MEDIA');IT('ammo',28,26.5,'CLIPA');IT('armor',15.5,31.5,'ARM1A');IT('health',25,27.5,'MEDIA');
   for(const [x,y] of [[3,14.6],[3,19.4],[13.6,8.6],[26.4,8.6],[13.6,25.4],[26.4,25.4],[32.6,6.6],[41.4,20.4],[15.6,27.6],[25.4,27.6]])L.lamps.push({x,y,k:'TLMPA'});
   for(const [x,y] of [[15.4,2.6],[24.4,2.6]])L.lamps.push({x,y,k:'COLUA'});

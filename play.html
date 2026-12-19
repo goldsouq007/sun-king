@@ -3685,7 +3685,7 @@ const VSHORT={16:'Great Pyramid',18:'Labyrinth',8:'Library of Thoth'};
 function placePins(){for(const b of document.querySelectorAll('#valley .site')){const i=+b.dataset.l,p=VPOS[i];if(p){b.style.left=p[0]+'%';b.style.top=p[1]+'%'}if(VSHORT[i]&&b.firstChild&&b.firstChild.nodeType===3)b.firstChild.textContent=VSHORT[i]}}
 function selectSite(b){VSEL=b;for(const s of document.querySelectorAll('#valley .site'))s.classList.toggle('sel',s===b);const i=+b.dataset.l;
   $('vpName').textContent=LNAMES[i]||b.firstChild.textContent.trim();$('vpStat').textContent=(b.querySelector('small')||{}).textContent||'';
-  $('vpLead').textContent=(BRIEF[i]&&BRIEF[i].lead)||'';{const ls=LINKS.filter(l=>l.a===i||l.b===i).map(l=>{const o=l.a===i?l.b:l.a,f=G.links&&G.links[l.id];return f?`to ${LNAMES[o]}`:l.need?`unexplored exit (needs the ${RELICN[l.need]||l.need})`:'unexplored exit'});const hid=hiddenLeft(i);$('vpPass').textContent=(ls.length?`Exits (${ls.length}): `+ls.join(' · '):'No other exits: reached only from the valley')+(hid.length?` · ✦ Still hidden here: ${hid.join(', ')}`:' · ✓ Nothing left to find')}try{drawValley()}catch(_){}$('vpGo').textContent=b.disabled?'Sealed':(G.done&&G.done[i]?'Play again':'Enter');$('vpGo').disabled=b.disabled;$('vpanel').hidden=false}
+  $('vpLead').textContent=(BRIEF[i]&&BRIEF[i].lead)||'';{const ls=LINKS.filter(l=>l.a===i||l.b===i).map(l=>{const o=l.a===i?l.b:l.a,f=G.links&&G.links[l.id];return f?`to ${LNAMES[o]}`:l.need?`unexplored exit (needs the ${RELICN[l.need]||l.need})`:'unexplored exit'});const hid=hiddenLeft(i);$('vpPass').textContent=(ls.length?`Exits (${ls.length}): `+ls.join(' · '):(typeof WLINK!=='undefined'&&WLINK.find(w=>w[0]===i)?(()=>{const w=WLINK.find(w=>w[0]===i),u=G.wlinks&&G.wlinks['w'+i];return u?`Hidden passage: to the sealed wing of the ${LNAMES[w[1]]} (found)`:`Hidden passage: somewhere near the entrance (needs the ${RELICN[w[2]]})`})():'No other exits: reached only from the valley'))+(hid.length?` · ✦ Still hidden here: ${hid.join(', ')}`:' · ✓ Nothing left to find')}try{drawValley()}catch(_){}$('vpGo').textContent=b.disabled?'Sealed':(G.done&&G.done[i]?'Play again':'Enter');$('vpGo').disabled=b.disabled;$('vpanel').hidden=false}
 function closePanel(){VSEL=null;$('vpanel').hidden=true;for(const s of document.querySelectorAll('#valley .site'))s.classList.remove('sel');try{if(!$('valley').hidden)drawValley()}catch(_){}}
 // a first tap on a pin shows its details; the panel's Enter button goes in
 document.addEventListener('click',e=>{const b=e.target.closest('#valley .site');if(!b||VPASS)return;e.stopImmediatePropagation();e.preventDefault();
@@ -5266,7 +5266,7 @@ function revealSecret(fx,fy,all){L.revealed=L.revealed||[];const have=new Set(L.
   if(!left.length)return null;if(all){L.revealed.push(...left);return left}
   left.sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy));L.revealed.push(left[0]);return [left[0]]}
 function revealText(r){if(!r||!r.length)return ' Every secret here is already known to you.';if(r.length>1)return ` Every remaining secret of this temple now glitters gold (${r.length}).`;
-  const a=typeof areaAt==='function'?areaAt(r[0].x,r[0].y):'';return ` It shows where ${r[0].kind} lies${a?' in '+(/^the /i.test(a)?a:'the '+a):''}: look for the golden glitter.`}
+  const a=typeof areaAt==='function'?areaAt(r[0].x,r[0].y):'';const d=(()=>{const g=Math.atan2(-(r[0].y-P.y),r[0].x-P.x),i=Math.round(g/(Math.PI/4));return ['east','north-east','north','north-west','west','south-west','south','south-east'][(i+8)%8]})();return ` Secret: ${r[0].kind}${a?' in '+(/^the /i.test(a)?a:'the '+a):''}, to the ${d}. Look for the golden glitter.`}
 {let st=0;HOOK.update.push(dt=>{if(typeof state==='undefined'||state!=='play'||!L||!L.revealed||!L.revealed.length)return;st-=dt;if(st>0)return;st=.35;
   L.revealed=L.revealed.filter(r=>!secretGone(r));for(const r of L.revealed){const d=Math.hypot(r.x-P.x,r.y-P.y);if(d>22)continue;const q=cell(r.x,r.y);
     for(let i=0;i<2;i++)spark(r.x+(Math.random()-.5)*.7,r.y+(Math.random()-.5)*.7,(q.f||0)+.3+Math.random()*1.3,.55)}})}
@@ -5276,7 +5276,7 @@ function useMural(){const m=nearMural();if(!m)return false;const md=MURALS[m.i]|
   if(first){if(n%3===0){P.maxhp+=5;G.maxhp=(G.maxhp||100)+5;P.hp=Math.min(P.maxhp,P.hp+5);extra=` Wisdom ${n} of ${MURAL_LORE.length}: your maximum life rises by 5.`}else extra=` Wisdom ${n} of ${MURAL_LORE.length}.`;saveG();try{sfx.relic()}catch(_){}}
   else try{tone(330,.3,'sine',.04)}catch(_){}
   let rv='';if(first){const here=(L.murals||[]).every(q=>G.studied[q.i]);const r=revealSecret(m.px,m.py,here);rv=here&&r&&r.length>1?' You have studied every painting in this temple.'+revealText(r):revealText(r)}
-  say(`${md.t||'A tomb painting'}. ${lore}${extra}${rv}`+(typeof carvingGuide==='function'?carvingGuide():''),10);return true}
+  say(`${md.t||'A tomb painting'}.${extra}${rv}`+(typeof carvingGuide==='function'?carvingGuide():''),8);return true}
 
 /* ================= Real Egyptian objects for the pick-ups =================
    Key artefacts and treasures now show photographs of real ancient Egyptian objects from The Metropolitan Museum
@@ -6015,7 +6015,7 @@ HOOK.update.push(dt=>{if(!L||LVI!==0||state!=='play')return;
 /* ---- the goal arrow walks you through the Gate of Dawn one step at a time ---- */
 {const _ob=objective;objective=function(){const o=_ob();try{if(!L)return o;
   // any temple: a living guardian is the next step before the altar
-  const guard=()=>{if(o&&o.t==='Reach the altar'&&L.needBoss){const g=ents.find(e=>!e.dead&&ET[e.t]&&ET[e.t].guardian&&ET[e.t].boss);if(g)return{t:'Defeat the '+ET[g.t].boss,x:g.x,y:g.y}}return o};
+  const guard=()=>{if(o&&o.t==='Reach the altar'&&L.needBoss){const g=ents.find(e=>!e.dead&&ET[e.t]&&ET[e.t].guardian&&ET[e.t].boss);if(g)return{t:'Defeat '+(/^the /i.test(ET[g.t].boss)?ET[g.t].boss:'the '+ET[g.t].boss),x:g.x,y:g.y}}return o};
   if(LVI!==0||!o)return guard();
   const gate=cell(6,13).door;if(gate&&!(gate.open>.3||gate.opening))return{t:'Walk up to the great gate',x:6.5,y:15.5};
   if(/key/.test(o.t))return o;
@@ -6141,6 +6141,7 @@ if(window.tfRows){const _tf=window.tfRows;window.tfRows=function(){const r=_tf()
   for(const b of sites){const i=+b.dataset.l,w=WLINK.find(x=>x[0]===i);b.classList.toggle('wpulse',!!(w&&G.done&&G.done[i]&&(G.have||{})[w[2]]&&!(G.got&&G.got['wing'+w[1]])))}
   let sv=host.querySelector('#wTunnels');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='wTunnels';sv.setAttribute('viewBox','0 0 100 100');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';host.insertBefore(sv,host.firstChild)}
   sv.innerHTML=WLINK.filter(([a])=>G.wlinks&&G.wlinks['w'+a]).map(([a,b])=>{const p=VPOS[a],q=VPOS[b];return p&&q?`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#1a0e04" vector-effect="non-scaling-stroke" style="stroke-width:6px" opacity=".55"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#ffd56a" stroke-dasharray="2 1.4" vector-effect="non-scaling-stroke" style="stroke-width:3.5px"/>`:''}).join('')}catch(e){console.warn('wmap',e)}return r}}
+LINKS.length=0; // the old six-temple passages are replaced by the hidden passages and sealed wings above
 
 /* ===== milestone checkpoints, and a level-clear page that shows what's done and what's left ===== */
 (function(){let sig='',lv=-1;
@@ -6282,7 +6283,7 @@ function carvingGuide(){try{const o=OBJRAW||objective()&&OBJRAW;if(!o||o.x==null
 /* ===== Gold trail carvings: each gives a short clue for your next step and circles that area on your map.
    The arrow locks on once you walk into the circled area (or have seen the target). Ordinary paintings
    keep their story, wisdom and secret walls. ===== */
-carvingGuide=function(){return ''};
+carvingGuide=function(){try{return ' '+guideClue()}catch(e){return ''}};
 function placeGuides(){L.guides=[];L.clue=null;if(!L||L.bonus||G.endless||LVI===6||LVI===7||!SUNOF[LVI])return;
   const anchors=[{x:L.start.x,y:L.start.y,near:[2,7]}];
   for(const it of items)if(['bkey','gkey','cartouche','sandals','mask','tablet','ankh','feather'].includes(it.k))anchors.push({x:it.x,y:it.y,near:[1,4]});
@@ -6295,11 +6296,14 @@ function placeGuides(){L.guides=[];L.clue=null;if(!L||L.bonus||G.endless||LVI===
     if(best)L.guides.push(best)}}
 HOOK.level.push(()=>{try{placeGuides()}catch(e){console.warn('guides',e);L.guides=[]}});
 function nearGuide(){for(const g of (L&&L.guides)||[])if(facing(g,1.5))return g;return null}
-function readGuide(g){objective();const o=OBJRAW;if(!o||o.x==null){say('☀ The gold carving is silent here. Explore, and read the next one you find.',4);return}
-  const ar=(L.areas||[]).find(a=>o.x>=a[0]&&o.x<=a[2]+1&&o.y>=a[1]&&o.y<=a[3]+1),k=(o.x|0)+','+(o.y|0);
+const DIR8=(x,y)=>{const a=Math.atan2(-(y-P.y),x-P.x),i=Math.round(a/(Math.PI/4));return ['east','north-east','north','north-west','west','south-west','south','south-east'][(i+8)%8]};
+/* one plain clue for your next step; also circles it on your map. Every carving and painting uses it. */
+function guideClue(){objective();const o=OBJRAW;if(!o||o.x==null)return '☀ Next: explore. No clue for this step here.';
+  const ar=(L.areas||[]).find(a=>o.x>=a[0]&&o.x<=a[2]+1&&o.y>=a[1]&&o.y<=a[3]+1),k=(o.x|0)+','+(o.y|0),here=ar&&areaAt(P.x,P.y)===ar[4];
   L.clue={k,t:o.t,x:o.x,y:o.y,rect:ar?[ar[0],ar[1],ar[2]+1,ar[3]+1]:[o.x-3.5,o.y-3.5,o.x+3.5,o.y+3.5],name:ar?ar[4]:null,locked:false};
-  const a=Math.atan2(-(o.y-P.y),o.x-P.x),i=Math.round(a/(Math.PI/4)),dir=['east','north-east','north','north-west','west','south-west','south','south-east'][(i+8)%8];
-  say(`☀ ${o.t}. The carving points ${dir}${ar?', to the '+ar[4]:''}. Circled on your map: go there and the arrow will guide you.`,6);try{sfx.relic()}catch(e){}}
+  const room=ar?(/^the /i.test(ar[4])?ar[4]:'the '+ar[4]):'';
+  return here?`☀ Next: ${o.t}, right here in ${room}. Marked on your map.`:`☀ Next: ${o.t}, ${room?'in '+room+', ':''}to the ${DIR8(o.x,o.y)}. Marked on your map.`}
+function readGuide(g){say(guideClue(),5);try{sfx.relic()}catch(e){}}
 {const _u=use;use=function(){if(state==='play'&&L&&L.guides){const g=nearGuide();if(g){readGuide(g);return}}return _u.apply(this,arguments)}}
 /* walking into the circled area locks the arrow on */
 HOOK.update.push(dt=>{const c=L&&L.clue;if(!c||c.locked||state!=='play')return;const r=c.rect;if(P.x>=r[0]&&P.x<=r[2]&&P.y>=r[1]&&P.y<=r[3]){c.locked=true;L.known=L.known||new Set();L.known.add(c.k);say('☀ You are close. The arrow now guides you.',2.5)}});

@@ -4,6 +4,11 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 2.2, 19 December 2026
+- Every carving and painting now gives one plain clue for your next step ("Next: Find the blue key, in the Gallery of Stars, to the north-east") and marks it on your map
+- Paintings: just the title, your Wisdom count, and where the secret wall is (room and direction)
+- Fixed "Defeat the The …"; removed the old passage text from the valley map; each temple's panel shows its hidden passage
+
 ## Version 2.1, 19 December 2026
 - Gold carvings: each temple has a trail of glowing gold carvings; reading one gives a short clue for your next step and circles that area on your map with a "?"
 - The arrow locks on once you walk into the circled area (or have seen the target)

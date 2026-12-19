@@ -7,7 +7,7 @@ A free browser tribute to the 90s 3D shooters, in the spirit of Exhumed / PowerS
 ## Credits
 - Monster models: Polyfork (polyfork.dev), CC BY 4.0; ghost from Quaternius Ultimate Monsters, CC0.
 - Classic monsters, sounds and some models: LibreQuake (BSD 3-clause) — see LICENCES/.
-- The Steel Vault (Doom tribute level): monster sprites, wall and floor textures, weapons, status bar and sounds from Freedoom, © Contributors to the Freedoom project, BSD 3-clause — see LICENCES/Freedoom-COPYING.txt.
+- The Steel Vault (Doom tribute level): monster sprites, wall and floor textures, weapons, status bar and sounds from Freedoom, © Contributors to the Freedoom project, BSD 3-clause — see LICENCES/Freedoom-COPYING.txt. Upscaled to high resolution with the Real-ESRGAN anime model (BSD 3-clause, Xintao Wang et al.).
 - Other bonus-level art ideas: Blasphemer (BSD 3-clause) — see LICENCES/.
 - Stone photo textures: Poly Haven, CC0.
 - Artefact and treasure pictures: photographs of ancient Egyptian objects, The Met, Open Access (public domain).

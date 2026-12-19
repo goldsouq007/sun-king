@@ -4369,8 +4369,8 @@ function drawBeams(){if(!BEAMS.length)return;
    Walking up to a sliding wall, the stone "sounds hollow": press E (use) to push it. */
 const SECRET_LV=[0,1,2,3,4,5,8,9,16,17,18,19,20];
 function carveSecrets(lv){if(!SECRET_LV.includes(lv)||L.bonus)return;const W=L.W,H=L.H,C=L.cells;L.secretsNew=[];
-  const at=(x,y)=>x>=0&&y>=0&&x<W&&y<H?C[y*W+x]:null;
-  const floorOK=q=>q&&!q.s&&!q.door&&!q.lift&&q.water==null&&!q.lava&&!q.sky&&q.c-q.f>=2.2;
+  const at=(x,y)=>{if(!(x>=0&&y>=0&&x<W&&y<H))return null;const q=C[y*W+x];q.__x=x;q.__y=y;return q};
+  const WR=L.wingRect,inWing=(x,y)=>WR&&x>=WR[0]-1&&x<=WR[2]+1&&y>=WR[1]-1&&y<=WR[3]+1;const floorOK=q=>q&&!q.s&&!q.door&&!q.lift&&q.water==null&&!q.lava&&!q.sky&&q.c-q.f>=2.2&&!inWing(q.__x,q.__y);
   let seed=(lv+11)*48271;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
   const st=L.start,far=(x,y)=>!st||Math.hypot(x+.5-st.x,y+.5-st.y)>6;
   const taken=(x,y)=>L.secretsNew.some(s=>Math.hypot(s.x-x,s.y-y)<9)||(L.items||[]).some(i=>Math.abs(i.x-(x+.5))<1.2&&Math.abs(i.y-(y+.5))<1.2);
@@ -5376,7 +5376,7 @@ function placeShed(){if(!L||G.endless||L.bonus||LVI===6||LVI===7||(typeof CLASSI
   if(L.npc.some(n=>n.k==='engine'))return;
   const s=L.start||{x:0,y:0},used=new Set();for(const it of items)used.add(Math.floor(it.x)+','+Math.floor(it.y));for(const n of L.npc)used.add(Math.floor(n.x)+','+Math.floor(n.y));
   const ok=q=>q&&!q.s&&!q.door&&!q.water&&!q.lava&&q.water==null&&(q.c-q.f)>=1.4;let best=null,bs=-1;
-  for(let y=1;y<L.H-1;y++)for(let x=1;x<L.W-1;x++){const q=L.cells[y*L.W+x];if(!ok(q)||used.has(x+','+y))continue;
+  for(let y=1;y<L.H-1;y++)for(let x=1;x<L.W-1;x++){const q=L.cells[y*L.W+x];if(!ok(q)||used.has(x+','+y))continue;if(L.wingRect&&x>=L.wingRect[0]-1&&x<=L.wingRect[2]+1&&y>=L.wingRect[1]-1&&y<=L.wingRect[3]+1)continue;
     let walls=0,open=null;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=cell(x+dx,y+dy);if(n.s&&!n.door)walls++;else open=[dx,dy]}
     if(walls<2||!open)continue;const nq=cell(x+open[0],y+open[1]);if(!ok(nq)||Math.abs(nq.f-q.f)>.6)continue;
     const d=Math.hypot(x+.5-s.x,y+.5-s.y),score=d+(walls===3?6:0)+(q.sky?-8:0)+((L.altar&&Math.hypot(x-L.altar.x,y-L.altar.y)<4)?-20:0)+(ents.some(e=>ET[e.t]&&ET[e.t].boss&&Math.hypot(e.x-x,e.y-y)<9)?-40:0);if(score>bs){bs=score;best={x:x+.5-open[0]*.18,y:y+.5-open[1]*.18}}}
@@ -6089,6 +6089,59 @@ let mb=null;function place(){const t=$('tfBtn');if(!mb){mb=document.createElemen
 setInterval(place,700);
 })();
 
+/* ===== Interlinked temples (option D): every temple has a hidden, relic-sealed exit near its start.
+   It leads into a sealed wing of the next temple on the sun path; the Sanctum's leads back to the Gate of Dawn.
+   Each wing holds a Sun Chest, which that temple needs to turn green. ===== */
+const WLINK=[[0,1,'tablet'],[1,5,'tablet'],[5,19,'feather'],[19,8,'tablet'],[8,17,'feather'],[17,20,'feather'],[20,4,'tablet'],
+  [4,9,'feather'],[9,2,'mask'],[2,18,'feather'],[18,16,'sandals'],[16,3,'feather'],[3,0,'feather']];
+const WFROM={};for(const [a,b,r] of WLINK)WFROM[b]=[a,r];          // wing in b is reached from temple a with relic r
+Object.assign(RELICN,{tablet:'Tablet of Thoth',feather:"Feather of Ma'at",mask:'Breath Mask',sandals:'Sandals of the Hare'});
+const WWHY={tablet:'Faint lines of a hidden doorway are carved here. Only the Tablet of Thoth could reveal it.',
+  feather:'Beyond this arch the floor falls away into a deep chasm. You would need to glide across.',
+  mask:'The passage behind is flooded to the roof. You would need to breathe under water.',
+  sandals:'The passage starts on a ledge far above your reach. You would need to jump higher.'};
+ITEMS.sunchest={msg:'A Sun Chest! +10 maximum life and 100 gold',relic:1,fn:()=>{P.gold=(P.gold||0)+100;G.maxhp=(G.maxhp||100)+10;P.maxhp=G.maxhp;P.hp=Math.min(P.maxhp,P.hp+30)}};
+ISPR.sunchest='cache';if(typeof ITEMINFO!=='undefined')ITEMINFO.sunchest='Sun Chest · this temple needs it to turn green';
+/* carve the sealed wing into solid rock while the temple is built */
+function carveWing(L,i){const W=L.W,H=L.H,sol=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return true;const q=L.cells[y*W+x];return q.s&&!q.door};let best=null;
+  const nearDoor=(x,y)=>{for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;if(L.cells[yy*W+xx].door)return true}return false};
+  for(let y=0;y+7<=H;y++)for(let x=0;x+8<=W;x++){let ok=true;for(let yy=y;yy<y+7&&ok;yy++)for(let xx=x;xx<x+8;xx++)if(!sol(xx,yy)||nearDoor(xx,yy)){ok=false;break}
+    if(ok){const d=Math.hypot(x+4-L.start.x,y+3.5-L.start.y);if(!best||d>best.d)best={x:x+1,y:y+1,d}}}
+  if(!best){// no solid rock left: widen the map by 9 columns of rock on the east side, then carve there
+    const add=9,NW=W+add,cells=[],rock={...L.cells.find(q=>q.s&&!q.door)};for(const k of ['door','tele','plate','lift','pad','crush','amb','water','lava','ladder','push'])delete rock[k];rock.s=true;for(let yy=0;yy<H;yy++){for(let xx=0;xx<W;xx++)cells.push(L.cells[yy*W+xx]);for(let xx=0;xx<add;xx++){const r={...rock};cells.push(r)}}
+    L.cells=cells;L.W=NW;best={x:W+1,y:Math.max(1,Math.min(H-8,Math.floor(H/2)-3)),d:0}}
+  const {x,y}=best;
+  room(L,x+1,y+1,x+5,y+4,0,4,{ft:T.gold});L.wingRect=[x+1,y+1,x+5,y+4];area(L,x+1,y+1,x+5,y+4,'Sealed wing');I(L,'sunchest',x+4.2,y+2.9,'wing'+i);TO(L,x+5.5,y+1.5);TO(L,x+5.5,y+4.5);
+  L.wingDoor={x:x+1.8,y:y+3,dx:-1,dy:0};return L.wingDoor}
+for(const [a,b] of WLINK){const f=LEVELS[b];if(typeof f!=='function')continue;LEVELS[b]=function(){const L=f.apply(this,arguments);try{if(!carveWing(L,b))console.warn('no room for wing',b)}catch(e){console.warn('wing',b,e)}return L}}
+/* exits and wing doors use the game's passage machinery (E to go through, you arrive facing out of the other end) */
+placeLinks=function(){L.links=[];if(G.endless||L.bonus)return;
+  const out=WLINK.find(w=>w[0]===LVI),inn=WFROM[LVI];
+  if(inn&&L.wingDoor)L.links.push({id:'w'+inn[0],...L.wingDoor,to:inn[0],need:null,back:true});
+  if(!out)return;const [_,to,need]=out,s=L.start,W=L.W,H=L.H,k=(x,y)=>(y|0)*W+(x|0),dist=new Int32Array(W*H).fill(-1),q=[[s.x|0,s.y|0]];dist[k(s.x,s.y)]=0;
+  while(q.length){const [x,y]=q.shift(),c=cell(x+.5,y+.5);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||dist[ny*W+nx]>=0)continue;const n=cell(nx+.5,ny+.5);if(n.s&&!n.door)continue;if(Math.abs(n.f-c.f)>.6&&!n.door)continue;dist[ny*W+nx]=dist[k(x,y)]+1;q.push([nx,ny])}}
+  const used=[...items,...(L.npc||[]),...(L.steles||[]),...L.links];if(L.bonusGate)used.push(L.bonusGate);if(L.altar)used.push(L.altar);let best=null;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const d=dist[y*W+x];if(d<5||d>22)continue;const c=cell(x+.5,y+.5);if(c.s||c.water!=null||c.lava||c.door||c.lift||c.pad||c.tele||c.plate||c.c-c.f<2.4)continue;
+    if(/wing|Hidden|Ancients|Vault|engine/i.test(areaAt(x+.5,y+.5)||''))continue;
+    for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){if(!cell(x+.5+dx,y+.5+dy).s||cell(x+.5+dx,y+.5+dy).door||cell(x+.5-dx,y+.5-dy).s)continue;const px=x+.5+dx*.3,py=y+.5+dy*.3;
+      if(used.some(u=>Math.hypot(u.x-px,u.y-py)<2))continue;const score=Math.abs(d-9);if(!best||score<best.score)best={x:px,y:py,dx,dy,score};break}}
+  if(!best)for(let y=1;y<H-1&&!best;y++)for(let x=1;x<W-1&&!best;x++){const d=dist[y*W+x];if(d<2)continue;const c=cell(x+.5,y+.5);if(c.s||c.water!=null||c.lava||c.door||c.lift||c.pad||c.tele||c.plate||c.c-c.f<1.8)continue;
+    for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){if(!cell(x+.5+dx,y+.5+dy).s||cell(x+.5+dx,y+.5+dy).door||cell(x+.5-dx,y+.5-dy).s)continue;const px=x+.5+dx*.3,py=y+.5+dy*.3;if(used.some(u=>Math.hypot(u.x-px,u.y-py)<1.5))continue;best={x:px,y:py,dx,dy};break}}
+  if(best)L.links.push({id:'w'+LVI,x:best.x,y:best.y,dx:best.dx,dy:best.dy,to,need,why:WWHY[need]})};
+linkPrompt=function(k){return k.back?`E: back to the ${LNAMES[k.to]}`:`E: hidden passage to a sealed wing of the ${LNAMES[k.to]}`+(k.need&&!G.have[k.need]?' (sealed)':'')};
+{const _ul=useLink;useLink=function(k){if(k.need&&!G.have[k.need]){say(k.why+` Come back with the ${RELICN[k.need]}.`,4.5);try{tone(110,.3,'sawtooth',.04)}catch(e){}return}
+  if(!/^w\d/.test(k.id||''))return _ul(k);
+  G.wlinks=G.wlinks||{};G.wlinks[k.id]=1;G.links=G.links||{};try{syncPG()}catch(e){}saveG();ARRIVE={id:k.id,to:k.to};sfx.door();say(k.back?`Back to the ${LNAMES[k.to]}...`:`Through the hidden passage to the ${LNAMES[k.to]}...`,2);enterLevel(k.to)}}
+/* the Sun Chest counts towards green, and shows in the lists and the Road to the Axis */
+{const _hl=hiddenLeft;hiddenLeft=function(i){const out=_hl(i);if(WFROM[i]&&!(G&&G.got&&G.got['wing'+i]))out.splice(Math.max(0,out.length-(out.some(s=>/bonus portal|Cartouche/.test(s))?1:0)),0,'the sealed wing (reached from the '+LNAMES[WFROM[i][0]]+')');return out}}
+if(window.tfRows){const _tf=window.tfRows;window.tfRows=function(){const r=_tf()||[];try{const f=WFROM[LVI];if(f&&!L.bonus)r.push([`Sun Chest in the sealed wing`,G.got&&G.got['wing'+LVI]?1:0,1,'wing'])}catch(e){}return r}}
+/* valley map: a temple pulses when its hidden passage can now be opened; passages you have used show as dotted tunnels */
+(function(){const st=document.createElement('style');st.textContent='#valley .site.wpulse{animation:wpul 1.6s ease-in-out infinite}@keyframes wpul{0%,100%{box-shadow:0 0 0 0 #ffd56a00}50%{box-shadow:0 0 0 7px #ffd56a88}}';document.head.appendChild(st)})();
+{const _ov=openValley;openValley=function(...a){const r=_ov(...a);try{const sites=[...document.querySelectorAll('#valley .site')];if(!sites.length)return r;const host=sites[0].parentNode;
+  for(const b of sites){const i=+b.dataset.l,w=WLINK.find(x=>x[0]===i);b.classList.toggle('wpulse',!!(w&&G.done&&G.done[i]&&(G.have||{})[w[2]]&&!(G.got&&G.got['wing'+w[1]])))}
+  let sv=host.querySelector('#wTunnels');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='wTunnels';sv.setAttribute('viewBox','0 0 100 100');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';host.insertBefore(sv,host.firstChild)}
+  sv.innerHTML=WLINK.filter(([a])=>G.wlinks&&G.wlinks['w'+a]).map(([a,b])=>{const p=VPOS[a],q=VPOS[b];return p&&q?`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#1a0e04" vector-effect="non-scaling-stroke" style="stroke-width:6px" opacity=".55"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#ffd56a" stroke-dasharray="2 1.4" vector-effect="non-scaling-stroke" style="stroke-width:3.5px"/>`:''}).join('')}catch(e){console.warn('wmap',e)}return r}}
+
 /* ===== milestone checkpoints, and a level-clear page that shows what's done and what's left ===== */
 (function(){let sig='',lv=-1;
   const now=()=>{if(!L||!P)return'';const k=P.keys||{},g=G.have||{};return [k.blue?1:0,k.gold?1:0,Object.keys(g).filter(x=>g[x]).length,ents.filter(e=>e.dead&&ET[e.t]&&(ET[e.t].boss||ET[e.t].guardian)).length].join()};
@@ -6172,7 +6225,7 @@ function axisCard(par){try{const T13=TEMPLES.filter(i=>i!==6&&i!==7),red=T13.fil
   const NUDGE={bkey:'A blue scarab key is still hidden here: it opens the blue doors.',gkey:'A gold scarab key is still out there: it opens the gold doors.',
     sandals:'Something here would let you jump much higher.',mask:'This temple holds a way to breathe under water.',feather:'Something here would let you glide across gaps.',tablet:'An old relic of knowledge rests in this temple.',ankh:'A relic of life rests in this temple.',
     boss:'The guardian of this temple still lives. The altar sleeps until it falls.',altar:'Everything is ready. Find the altar and touch it.',
-    shard:'A Sun Shard still glints somewhere in this temple.',vessel:'A Life Vessel is still hidden here.',idol:'A golden idol is still hidden here.',cartouche:'A Cartouche is hidden here: it opens this temple\'s bonus level.',portal:'You hold this temple\'s Cartouche. Its bonus portal is somewhere here: step through it to play the tribute level.',
+    shard:'A Sun Shard still glints somewhere in this temple.',vessel:'A Life Vessel is still hidden here.',idol:'A golden idol is still hidden here.',cartouche:'A Cartouche is hidden here: it opens this temple\'s bonus level.',wexit:'A hidden passage near the start of this temple leads into another temple\'s sealed wing. You now have what opens it.',portal:'You hold this temple\'s Cartouche. Its bonus portal is somewhere here: step through it to play the tribute level.',
     push:'One of the walls here is not what it seems. Walk up to odd-looking walls and press E (Use).',crack:'A cracked wall here hides something. Throw a scarab bomb (4) at it.'};
   const dir=(x,y)=>{const a=Math.atan2(-(y-P.y),x-P.x),i=Math.round(a/(Math.PI/4));return ['east','north-east','north','north-west','west','south-west','south','south-east'][(i+8)%8]};
   function pick(){const c=[],D=(x,y)=>Math.hypot(x-P.x,y-P.y),done=G.done&&G.done[LVI];
@@ -6182,10 +6235,11 @@ function axisCard(par){try{const T13=TEMPLES.filter(i=>i!==6&&i!==7),red=T13.fil
       const rq=typeof RELICREQ!=='undefined'&&RELICREQ[LVI];if(rq&&!G.have[rq]&&has(rq))c.push([0,rq,has(rq)]);
       if(!c.length){const b=ents.find(e=>!e.dead&&ET[e.t]&&(ET[e.t].guardian||ET[e.t].boss));if(b&&L.needBoss)c.push([1,'boss',b]);else if(L.altar)c.push([2,'altar',L.altar])}}
     if(done||!c.length){for(const it of items)if(['shard','vessel','idol','cartouche','sandals','mask','feather','tablet','ankh'].includes(it.k)&&!(G.have&&G.have[it.k]))c.push([3,it.k,it]);
+      try{const x=(L.links||[]).find(k=>!k.back&&/^w\d/.test(k.id));if(x&&(!x.need||G.have[x.need])&&!(G.got&&G.got['wing'+x.to]))c.push([2,'wexit',x])}catch(e){}
       const bg=L.bonusGate;if(bg&&G.bkeys&&G.bkeys[LVI]&&typeof BONUS_OF!=='undefined'&&!(G.done&&G.done[BONUS_OF[LVI]]))c.push([2,'portal',bg]);
       for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const q=L.cells[y*L.W+x];if(q.door&&(q.door.kind==='push'||q.door.kind==='crack')&&!q.door.open&&!q.door.opening)c.push([4,q.door.kind,{x:x+.5,y:y+.5}])}}
     c.sort((a,b)=>a[0]-b[0]||D(a[2].x,a[2].y)-D(b[2].x,b[2].y));return c[0]?{k:c[0][1],o:c[0][2]}:null}
-  function ask(){if(state!=='play'||!L||!P)return;const still=tgt&&(tgt.k==='boss'?!tgt.o.dead:tgt.k==='altar'||tgt.k==='portal'||tgt.k==='push'||tgt.k==='crack'?true:items.includes(tgt.o));
+  function ask(){if(state!=='play'||!L||!P)return;const still=tgt&&(tgt.k==='boss'?!tgt.o.dead:tgt.k==='altar'||tgt.k==='portal'||tgt.k==='wexit'||tgt.k==='push'||tgt.k==='crack'?true:items.includes(tgt.o));
     const n=pick();if(!n){say('Nothing left to find here. Well done!',2.5);return}
     if(!still||!tgt||n.o!==tgt.o){tgt=n;tier=0}tier=Math.min(tier+1,3);const o=tgt.o;
     if(tier===1)say('💡 '+NUDGE[tgt.k],5);

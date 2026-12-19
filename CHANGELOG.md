@@ -4,6 +4,14 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.9, 19 December 2026
+- All 13 temples are now interlinked: each has a hidden passage near its start, sealed by a relic (Tablet, Feather, Mask or Sandals)
+- Each passage leads into a sealed wing of the next temple on the sun path (the Sanctum's leads back to the Gate of Dawn), with a Sun Chest (+10 max life, 100 gold)
+- Every temple needs its Sun Chest to turn green, so you return to earlier temples once you have new relics
+- Valley map: temples pulse when their passage can be opened; passages you have used show as dotted tunnels
+- Stuck? hints, the temple list, the Road to the Axis page and the walkthrough all show the passages and wings
+- Every passage checked by computer, both ways
+
 ## Version 1.8.1, 19 December 2026
 - After a bonus level: a Road to the Axis card shows whether the temple is now red, what is still needed to make it red, and how many temples are red and green
 

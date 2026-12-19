@@ -4,6 +4,11 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.7, 19 December 2026
+- The Steel Vault (Gate of Dawn's bonus level) rebuilt as a true Doom tribute: inside the portal everything changes to Freedoom art: soldiers, serpentipedes, flesh worms and the Iron Warden; techbase walls, toxic slime and tech doors; fist, pistol, shotgun and chaingun; Doom-style status bar with the face; Doom-style sounds
+- The Steel Vault is twice the size: blue and yellow keycards, a lift, a vent loop, a secret locker, 19 monsters
+- Credits: Freedoom (BSD 3-clause)
+
 ## Version 1.6, 19 December 2026
 - New 💡 Stuck? button in every temple: each tap gives a clearer hint (a nudge, then the room, then a ring on your map)
 - Hints also point to the bonus portal once you hold the Cartouche

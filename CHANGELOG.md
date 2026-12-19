@@ -4,6 +4,9 @@ Play online: https://goldsouq007.github.io/sun-king/
 Download to play offline: https://goldsouq007.github.io/sun-king/download/Tomb_of_the_Sun_King_3D.zip
 (unzip it and open "Tomb of the Sun King 3D.html" in Chrome, Edge or Firefox; credits and licences are inside)
 
+## Version 1.8.1, 19 December 2026
+- After a bonus level: a Road to the Axis card shows whether the temple is now red, what is still needed to make it red, and how many temples are red and green
+
 ## Version 1.8, 19 December 2026
 - The Steel Vault redrawn with an AI upscaler (Real-ESRGAN): monsters, weapons, walls and status bar now look like proper high-resolution art
 

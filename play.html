@@ -6155,6 +6155,17 @@ function showAxis(){let ov=$('axOv');if(!ov){ov=document.createElement('div');ov
  #axOv .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px}`;document.head.appendChild(st)}
   ov.innerHTML=axisHTML();ov.hidden=false;$('axGo').onclick=()=>{ov.remove()}}
 (function(){const v=$('valley');if(!v)return;const b=document.createElement('button');b.id='axBtn';b.type='button';b.textContent='☀ Road to the Axis';b.style.cssText='position:absolute;right:13.5%;top:4.6%;z-index:6;font:600 13px system-ui;color:#ffe3a0;background:#1a1008e0;border:1px solid #c0902e;border-radius:8px;padding:9px 13px;cursor:pointer';b.onclick=e=>{e.stopPropagation();showAxis()};v.appendChild(b)})();
+/* after a bonus level: show how the temple changed and how far you are on the Road to the Axis */
+function axisCard(par){try{const T13=TEMPLES.filter(i=>i!==6&&i!==7),red=T13.filter(i=>templeState(i)==='red').length,green=T13.filter(i=>templeState(i)==='green'||templeState(i)==='red').length,st=templeState(par);
+  let ov=$('axCard');if(ov)ov.remove();ov=document.createElement('div');ov.id='axCard';
+  ov.style.cssText='position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:57;background:#140c06f2;border:1px solid #c0902e;border-radius:14px;padding:14px 20px;color:#f0e0bc;font:15px system-ui;text-align:center;max-width:92vw;box-shadow:0 6px 30px #000c';
+  const col=st==='red'?'#ff6a4a':st==='green'?'#7fd36a':'#e0b050';
+  ov.innerHTML=`<div style="color:#ffd56a;font-weight:700;font-size:18px;margin-bottom:6px">☀ Road to the Axis</div>
+   <div>Bonus level beaten for <b>${LNAMES[par]}</b>.${st==='red'?` It is now <b style="color:${col}">red</b> on the valley map.`:` To turn it <b style="color:#ff6a4a">red</b>, still needed here: <b style="color:#f0b04a">${(()=>{const l=hiddenLeft(par).filter(x=>!/bonus portal|Cartouche/.test(x));if(!(G.done&&G.done[par]))l.unshift('reach the altar');return l.join(' · ')||'nothing'})()}</b>.`}</div>
+   <div style="margin:8px 0;font-size:16px"><b style="color:#ff6a4a">${red}</b> of ${T13.length} temples red · <b style="color:#7fd36a">${green}</b> of ${T13.length} green</div>
+   <div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button id="axcRoad" style="font:600 14px system-ui;color:#ffe3a0;background:#2a1a0a;border:1px solid #c0902e;border-radius:8px;padding:7px 12px">See the Road</button><button id="axcGo" style="font:600 14px system-ui;color:#1a1006;background:#ffd56a;border:0;border-radius:8px;padding:7px 14px">Carry on</button></div>`;
+  document.body.appendChild(ov);const close=()=>ov.remove();$('axcGo').onclick=close;$('axcRoad').onclick=()=>{close();showAxis()};setTimeout(()=>{if(ov.parentNode)close()},12000)}catch(e){console.warn('axcard',e)}}
+{const _fb=finishBonus;finishBonus=function(){const par=CLASSIC[LVI]&&CLASSIC[LVI].par;const r=_fb.apply(this,arguments);if(par!=null)setTimeout(()=>axisCard(par),3200);return r}}
 
 /* ===== "Stuck?" button: each tap gives a clearer hint about the next thing to do ===== */
 (function(){let tgt=null,tier=0,mark=null,btn=null;
